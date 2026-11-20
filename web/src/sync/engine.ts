@@ -49,6 +49,8 @@ import {
 import { rememberFriendRecency } from "../db/rememberFriendRecency.ts";
 import {
   deleteLocalDb,
+  EXPENSE_SHAPE,
+  isMirrorReady,
   getMeta,
   openLocalDb,
   setMeta,
@@ -94,14 +96,6 @@ const MAX_PAGES = 50;
  * them once from GET /groups.
  */
 const GROUP_SHAPE = 2;
-
-/**
- * Expense document shape this client knows how to read. Existing mirrors that
- * bootstrapped before `repayments` was on the payload will not receive those
- * rows again (unchanged bills write no new sync_log), so `hydrateExpenseDocs`
- * re-pages bootstrap once and stamps the stored pairing.
- */
-const EXPENSE_SHAPE = 1;
 
 export type SyncPhase = "idle" | "bootstrap" | "hydrate" | "pull" | "push";
 
@@ -184,7 +178,7 @@ export class SyncEngine {
       rejected: queued.filter((op) => op.status === "rejected").length,
       lastSyncedAt: (await getMeta(this.db, "lastSyncedAt")) ?? null,
       lastError: (await getMeta(this.db, "lastError")) ?? null,
-      bootstrapped: (await getMeta(this.db, "bootstrapped")) ?? false,
+      bootstrapped: await isMirrorReady(this.db),
       localCursor: (await getMeta(this.db, "cursor")) ?? 0,
       cloudSeq: this.cloudSeq,
       remaining: this.remaining,
@@ -269,7 +263,11 @@ export class SyncEngine {
       this.phase = "hydrate";
       this.announce();
       await this.hydrateGroupDocs();
-      await this.hydrateExpenseDocs();
+      if ((await getMeta(this.db, "expenseShape")) !== EXPENSE_SHAPE) {
+        // Older clients could stamp a partial bootstrap complete. Keep their
+        // pull cursor so changes since their last sync still get replayed.
+        await this.bootstrap(true);
+      }
 
       this.phase = "pull";
       this.announce();
@@ -340,27 +338,27 @@ export class SyncEngine {
    * page's value means a change may arrive twice, and a whole-entity upsert
    * applied twice is a no-op.
    */
-  private async bootstrap(): Promise<void> {
+  private async bootstrap(repairExisting = false): Promise<void> {
     let cursor: string | null = null;
-    let firstSeq: number | null = null;
-    let pages = 0;
-
+    let page = await api.syncBootstrap(cursor);
+    const firstSeq = page.seq;
     for (;;) {
-      const page = await api.syncBootstrap(cursor);
-      if (firstSeq === null) firstSeq = page.seq;
-
+      if (page.nextCursor !== null && (typeof page.nextCursor !== "string" || page.nextCursor <= (cursor ?? ""))) {
+        throw new Error("Expense history sync returned a non-advancing cursor.");
+      }
       await applyBootstrapPage(this.db, page);
       this.announce();
-
       cursor = page.nextCursor;
       if (cursor === null) break;
-      if (++pages > MAX_PAGES) break;
+      page = await api.syncBootstrap(cursor);
     }
 
-    await setMeta(this.db, "cursor", firstSeq ?? 0);
-    await setMeta(this.db, "bootstrapped", true);
-    await setMeta(this.db, "groupShape", GROUP_SHAPE);
-    await setMeta(this.db, "expenseShape", EXPENSE_SHAPE);
+    await this.db.transaction("rw", this.db.meta, async () => {
+      if (!repairExisting) await setMeta(this.db, "cursor", firstSeq);
+      await setMeta(this.db, "groupShape", GROUP_SHAPE);
+      await setMeta(this.db, "expenseShape", EXPENSE_SHAPE);
+      await setMeta(this.db, "bootstrapped", true);
+    });
   }
 
   /**
@@ -394,50 +392,6 @@ export class SyncEngine {
     } catch {
       // Offline, or the list endpoint failed. Friend totals still default
       // missing flags to on; this retries next cycle.
-    }
-  }
-
-  /**
-   * Stamps the stored who-owes-whom pairing onto expenses that bootstrapped
-   * before that field existed. Pull will not rewrite a bill that has not
-   * changed, and without the hint a two-payer non-group expense re-derives a
-   * different valid pairing — a phantom friend balance the other side does
-   * not have.
-   */
-  private async hydrateExpenseDocs(): Promise<void> {
-    if ((await getMeta(this.db, "expenseShape")) === EXPENSE_SHAPE) return;
-
-    try {
-      let cursor: string | undefined;
-      for (let page = 0; page < MAX_PAGES; page++) {
-        const snapshot = await api.syncBootstrap(cursor);
-        const incoming = snapshot.expenses ?? [];
-        if (incoming.length > 0) {
-          const existing = await this.db.expenses.bulkGet(incoming.map((e) => e.id));
-          const updates = [];
-          for (const [i, next] of incoming.entries()) {
-            const prev = existing[i];
-            if (prev && prev.syncState !== "synced") continue;
-            if (prev) {
-              updates.push({ ...prev, repayments: next.repayments ?? [] });
-            } else {
-              updates.push({
-                ...next,
-                syncState: "synced" as const,
-                conflictWith: null,
-                rejectedReason: null,
-              });
-            }
-          }
-          if (updates.length > 0) await this.db.expenses.bulkPut(updates);
-        }
-        if (!snapshot.nextCursor) break;
-        cursor = snapshot.nextCursor;
-      }
-      await setMeta(this.db, "expenseShape", EXPENSE_SHAPE);
-    } catch {
-      // Offline, or bootstrap failed. Friend totals keep using greedy until
-      // this succeeds; it retries next cycle.
     }
   }
 

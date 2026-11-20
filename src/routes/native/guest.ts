@@ -31,7 +31,7 @@ import { zValidator } from "@hono/zod-validator";
 import { z } from "zod";
 import type { Context, MiddlewareHandler } from "hono";
 import { HTTPException } from "hono/http-exception";
-import { db } from "../../db/index.ts";
+import { db, type DB } from "../../db/index.ts";
 import {
   resolveAccessLink,
   resolveActingAs,
@@ -163,46 +163,30 @@ function scopeOf(c: Context<GuestEnv>): GuestScope {
  * covers, plus 1:1 expenses that name both the guest and the friend-link
  * counterpart. Do not re-derive that at a call site.
  */
-async function visibleExpenseIds(scope: GuestScope): Promise<string[]> {
-  const ids = new Set<string>();
+function visibleExpenseIds(database: DB, scope: GuestScope) {
+  const participantExpenses = (userId: string) => database
+    .selectFrom("expense_users")
+    .select("expense_id")
+    .where("user_id", "=", userId);
 
-  if (scope.groupIds.length > 0) {
-    const inGroups = await db
-      .selectFrom("expenses")
-      .select("id")
-      .where("group_id", "in", scope.groupIds)
-      .where("deleted_at", "is", null)
-      .execute();
-    for (const row of inGroups) ids.add(row.id);
-  }
+  return database.selectFrom("expenses")
+    .select("expenses.id")
+    .where("expenses.deleted_at", "is", null)
+    .where((eb) => {
+      const inGroups = scope.groupIds.length
+        ? eb("expenses.group_id", "in", scope.groupIds)
+        : eb.or([]);
+      if (!scope.counterpartId) return inGroups;
 
-  if (scope.counterpartId !== null) {
-    const mine = await db
-      .selectFrom("expense_users")
-      .innerJoin("expenses", "expenses.id", "expense_users.expense_id")
-      .select("expenses.id")
-      .where("expense_users.user_id", "=", scope.actingAs)
-      .where("expenses.group_id", "is", null)
-      .where("expenses.deleted_at", "is", null)
-      .execute();
-    const mineIds = mine.map((r) => r.id);
-    if (mineIds.length > 0) {
-      const shared = await db
-        .selectFrom("expense_users")
-        .select("expense_id")
-        .where("expense_id", "in", mineIds)
-        .where("user_id", "=", scope.counterpartId)
-        .execute();
-      for (const row of shared) ids.add(row.expense_id);
-    }
-  }
-
-  return [...ids];
+      return eb.or([inGroups, eb.and([
+        eb("expenses.group_id", "is", null),
+        eb("expenses.id", "in", participantExpenses(scope.actingAs)),
+        eb("expenses.id", "in", participantExpenses(scope.counterpartId)),
+      ])]);
+    });
 }
 
-async function loadExpenses(ids: string[], limit: number, filters: ExpenseFilters = {}) {
-  if (ids.length === 0) return [];
-
+async function loadExpenses(scope: GuestScope, limit: number, filters: ExpenseFilters = {}) {
   let query = db
     .selectFrom("expenses")
     .leftJoin("categories", "categories.id", "expenses.category_id")
@@ -215,14 +199,12 @@ async function loadExpenses(ids: string[], limit: number, filters: ExpenseFilter
       "categories.name as category_name", "groups.name as group_name",
     ])
     .select(commentCountSql().as("comment_count"))
-    .where("expenses.id", "in", ids)
+    .where("expenses.id", "in", visibleExpenseIds(db, scope))
     .where("expenses.deleted_at", "is", null)
     .orderBy("expenses.date", "desc")
     .orderBy("expenses.id", "desc")
     .limit(limit);
 
-  // Filters narrow what the scope already allowed. `ids` is the scope and is
-  // always applied, so no filter can reach outside the link.
   if (hasFilters(filters)) query = query.where(expenseFilterWhere(filters));
 
   const expenses = await query.execute();
@@ -452,7 +434,7 @@ export const guestRoutes = new Hono<GuestEnv>()
   const limit = Math.min(Number(c.req.query("limit") ?? 100) || 100, 500);
   const filters = parseExpenseFilters(c.req.query());
   return c.json({
-    expenses: await loadExpenses(await visibleExpenseIds(scope), limit, filters),
+    expenses: await loadExpenses(scope, limit, filters),
   });
 })
 /**
@@ -464,9 +446,10 @@ export const guestRoutes = new Hono<GuestEnv>()
   const scope = scopeOf(c);
   const filters = parseExpenseFilters(c.req.query());
 
-  const visible = await visibleExpenseIds(scope);
-  const rows = await loadExpenses(visible, 20_000, filters);
-  const csv = await buildExpenseCsv(db, rows.map((e) => e.id));
+  const csv = await db.transaction().execute(async (trx) => {
+    const rows = await visibleExpenseIds(trx, scope).where(expenseFilterWhere(filters)).execute();
+    return buildExpenseCsv(trx, rows.map((e) => e.id));
+  });
 
   return csvResponse(c, csv, "splitsmart-expenses.csv");
 })
@@ -505,14 +488,6 @@ export const guestRoutes = new Hono<GuestEnv>()
     .where("group_members.left_at", "is", null)
     .execute();
 
-  const allVisible = await visibleExpenseIds(scope);
-  const inThisGroup = await db
-    .selectFrom("expenses")
-    .select("id")
-    .where("id", "in", allVisible.length ? allVisible : [""])
-    .where("group_id", "=", groupId)
-    .execute();
-
   return c.json({
     group,
     members: members.map((m) => ({
@@ -520,7 +495,7 @@ export const guestRoutes = new Hono<GuestEnv>()
       icon_pattern: parseAvatarPattern(m.icon_pattern),
     })),
     balances: await getGroupBalances(db, groupId),
-    expenses: await loadExpenses(inThisGroup.map((e) => e.id), 200),
+    expenses: await loadExpenses(scope, 200, { groupId }),
   });
 })
 /**
@@ -538,15 +513,13 @@ export const guestRoutes = new Hono<GuestEnv>()
     .where("id", "=", scope.counterpartId)
     .executeTakeFirstOrThrow();
 
-  const visible = await visibleExpenseIds(scope);
-
   return c.json({
     counterpart: {
       id: counterpart.id,
       ...personSnake(counterpart),
     },
     balances: await getBalanceBetween(db, scope.actingAs, scope.counterpartId),
-    expenses: await loadExpenses(visible, 200),
+    expenses: await loadExpenses(scope, 200),
   });
 })
   .get("/expenses/:id", async (c) => {

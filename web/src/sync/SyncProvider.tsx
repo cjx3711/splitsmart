@@ -41,7 +41,7 @@ import {
   type ReactNode,
 } from "react";
 import { api, ApiError, type ApiUser } from "../api.ts";
-import { getMeta, openLocalDb, setMeta, type LocalDb } from "../db/local.ts";
+import { openLocalDb, setMeta, type LocalDb } from "../db/local.ts";
 import { localProfile } from "../db/queries.ts";
 import { LAST_USER_KEY } from "../lastUser.ts";
 import { SyncEngine, type SyncStatus } from "./engine.ts";
@@ -328,7 +328,4 @@ export function SyncProvider({ children }: { children: ReactNode }) {
   );
 }
 
-/** Whether a bootstrap has finished, so a screen can tell empty from not-yet. */
-export async function isMirrorReady(db: LocalDb): Promise<boolean> {
-  return (await getMeta(db, "bootstrapped")) === true;
-}
+export { isMirrorReady } from "../db/local.ts";

@@ -136,7 +136,7 @@ export interface FilterableExpense {
  * Matches `expenseFilterWhere`'s SQL clause for clause, including the two
  * choices that are easy to get wrong:
  *
- *   - `q` is a plain lowercased SUBSTRING, mirroring `instr(lower(...))` rather
+ *   - `q` is a plain lowercased SUBSTRING, mirroring the SQL substring search rather
  *     than LIKE, so searching for `50%` finds a percent sign instead of matching
  *     everything.
  *   - the bounds are already normalised (see `normaliseBound`) and compared as

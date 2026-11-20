@@ -69,10 +69,9 @@ export function expenseFilterWhere(filters: ExpenseFilters) {
     if (filters.q !== undefined) {
       // `instr` rather than LIKE: a plain substring search has no wildcards to
       // escape, so searching for "50%" or "a_b" finds those characters instead of
-      // matching everything. `lower()` gives the ASCII case-insensitivity people
-      // expect from a search box.
+      // matching everything. Fold case the same way as the offline list.
       conditions.push(
-        sql<SqlBool>`instr(lower(expenses.description), lower(${filters.q})) > 0`,
+        sql<SqlBool>`instr(unicode_lower(expenses.description), ${filters.q.toLowerCase()}) > 0`,
       );
     }
 

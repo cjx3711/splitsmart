@@ -308,7 +308,7 @@ export function GroupDetail() {
         value={filters}
         onChange={setFilters}
         payers={members}
-        csvScope={{ groupId: group.id }}
+        expenses={expensePage?.expenses}
         csvFilename={`splitsmart-${group.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`}
       />
       {expensePage === undefined ? (

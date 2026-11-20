@@ -11,16 +11,15 @@
  * expense-filters.ts), so what you see on the All expenses screen is what you get
  * in the file. The guest equivalent lives in guest.ts, scoped to the link.
  *
- * Once the Dexie mirror exists (docs/OFFLINE.md) the same CSV can be built in the
- * browser from local data. This endpoint stays regardless, because it is the one
- * a script can call.
+ * The browser exports its displayed rows from the offline mirror. Scripts can
+ * download the same format here.
  */
 import { Hono } from "hono";
 import { db } from "../../db/index.ts";
 import { requireAuth, type AppEnv } from "../../auth/middleware.ts";
 import { buildExpenseCsv } from "../../domain/expense-csv.ts";
 import { buildExportZip } from "../../domain/export-archive.ts";
-import { expenseFilterWhere, hasFilters, parseExpenseFilters } from "./expense-filters.ts";
+import { expenseFilterWhere, parseExpenseFilters } from "./expense-filters.ts";
 
 /**
  * NO `use("*", requireAuth)` HERE. This router is mounted at `/api/v1`, and a
@@ -28,49 +27,32 @@ import { expenseFilterWhere, hasFilters, parseExpenseFilters } from "./expense-f
  * including `/api/v1/guest/*`, whose whole point is that `requireAuth` never
  * touches it. Auth goes on the route itself.
  */
-/**
- * A download is a whole-history request, so there is no paging - but there is a
- * ceiling. 20k rows is a few megabytes of text; past that the honest answer is a
- * narrower date range, not a request that times out halfway through.
- */
-const MAX_CSV_ROWS = 20_000;
-
-/**
- * Shared response shape, so the guest route cannot end up serving the same bytes
- * with different headers.
- *
- * `text/csv; charset=utf-8` and an explicit filename: without the disposition,
- * browsers render it as a wall of text in a tab.
- */
-
 export const exportRoutes = new Hono<AppEnv>()
   .get("/expenses.csv", requireAuth, async (c) => {
-  const auth = c.get("user");
-  const filters = parseExpenseFilters(c.req.query());
+    const auth = c.get("user");
+    const filters = parseExpenseFilters(c.req.query());
 
-  let query = db
-    .selectFrom("expenses")
-    .innerJoin("expense_users", "expense_users.expense_id", "expenses.id")
-    .select("expenses.id")
-    .where("expense_users.user_id", "=", auth.id)
-    .where("expenses.deleted_at", "is", null)
-    .orderBy("expenses.date", "desc")
-    .limit(MAX_CSV_ROWS);
+    const csv = await db.transaction().execute(async (trx) => {
+      const rows = await trx
+        .selectFrom("expenses")
+        .innerJoin("expense_users", "expense_users.expense_id", "expenses.id")
+        .select("expenses.id")
+        .where("expense_users.user_id", "=", auth.id)
+        .where("expenses.deleted_at", "is", null)
+        .where(expenseFilterWhere(filters))
+        .execute();
 
-  if (hasFilters(filters)) query = query.where(expenseFilterWhere(filters));
-
-  const rows = await query.execute();
-  const csv = await buildExpenseCsv(db, rows.map((r) => r.id));
-
-  return csvResponse(c, csv, "splitsmart-expenses.csv");
-})
+      return buildExpenseCsv(trx, rows.map((r) => r.id));
+    });
+    return csvResponse(c, csv, "splitsmart-expenses.csv");
+  })
   /**
    * Full-account ZIP of CSVs. Sibling of `/expenses.csv` so a person (or a
    * script) can guess the URL. No filters: the point is everything they can
    * see, not the current All-expenses bar.
    */
   .get("/export.zip", requireAuth, async (c) => {
-    const zip = await buildExportZip(db, c.get("user").id);
+    const zip = await db.transaction().execute((trx) => buildExportZip(trx, c.get("user").id));
     const day = new Date().toISOString().slice(0, 10);
     return zipResponse(c, zip, `splitsmart-export-${day}.zip`);
   });

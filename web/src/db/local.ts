@@ -173,6 +173,7 @@ export interface MetaValues {
    * Shape of expense documents in this mirror. Bumped when a field is added
    * that pull will not rewrite on an unchanged bill.
    * 1 = `repayments` (the stored pairing) has been stamped from bootstrap.
+   * 2 = the full expense history was loaded through the final page.
    */
   expenseShape: number;
   /** The cached profile, so a reload with no network renders the app. */
@@ -267,6 +268,14 @@ export async function getMeta<K extends MetaKey>(
 ): Promise<MetaValues[K] | undefined> {
   const row = await db.meta.get(key);
   return row?.value as MetaValues[K] | undefined;
+}
+
+/** Version 2 certifies that bootstrap reached the final expense page. */
+export const EXPENSE_SHAPE = 2;
+
+export async function isMirrorReady(db: LocalDb): Promise<boolean> {
+  return (await getMeta(db, "bootstrapped")) === true &&
+    (await getMeta(db, "expenseShape")) === EXPENSE_SHAPE;
 }
 
 export async function setMeta<K extends MetaKey>(

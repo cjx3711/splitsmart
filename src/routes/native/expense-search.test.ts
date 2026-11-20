@@ -18,6 +18,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { readCsv } from "../../../web/src/bulkAdd.ts";
 
 const tempDir = mkdtempSync(join(tmpdir(), "splitsmart-search-"));
 process.env.DATABASE_PATH = join(tempDir, "test.db");
@@ -27,7 +28,7 @@ process.env.SESSION_SECRET = "test-secret-that-is-long-enough-to-pass-validation
 const { migrate } = await import("../../db/migrate.ts");
 const { seed } = await import("../../db/seed.ts");
 const { app } = await import("../../server.ts");
-const { db } = await import("../../db/index.ts");
+const { db, sqlite } = await import("../../db/index.ts");
 const { createApiToken } = await import("../../auth/session.ts");
 const { createExpense } = await import("../../domain/expenses.ts");
 const { getBalanceBetween } = await import("../../domain/balances.ts");
@@ -360,6 +361,18 @@ describe("CSV", () => {
     assert.match(res.body, /,JPY,3400,no,/);
   });
 
+  test("a case-insensitive Unicode search matches the browser's filtered rows", async () => {
+    await createExpense({
+      groupId: flatId, description: "CAFÉ", costMinor: 100, currencyCode: "USD", date: "2026-04-20",
+      splitType: "equal", participants: [{ userId: aliceId, paidMinor: 100 }], createdBy: aliceId,
+    });
+    for (const [prefix, token] of [["", aliceToken], ["/guest", `link_${guestSecret}`]] as const) {
+      const csv = await text(`${prefix}/expenses.csv?q=${encodeURIComponent("café")}`, token);
+      assert.equal(csv.status, 200);
+      assert.deepEqual(readCsv(csv.body).slice(1).map((r) => r[1]), ["CAFÉ"]);
+    }
+  });
+
   test("a quote in a description is doubled, not dropped", async () => {
     await createExpense({
       groupId: null,
@@ -402,6 +415,62 @@ describe("CSV", () => {
     assert.ok(body.includes("Milk"), "the ghost's own bill is in scope");
     assert.ok(!body.includes("Flights"), "another group is not");
     assert.ok(!body.includes("Coffee"), "and neither is a 1:1 expense of the owner's");
+  });
+
+  for (const [label, query] of [
+    ["all rows", () => ""],
+    ["literal search", () => "q=50%25"],
+    ["group and payer", () => `group_id=${flatId}&paid_by=${ghostId}`],
+    ["both date bounds", () => "dated_after=2026-04-15&dated_before=2026-04-22"],
+    ["parent category", () => "category_id=25"],
+    ["payments", () => "is_payment=true"],
+    ["shared non-group bills", () => `friend_id=${bobId}&group_id=none`],
+    ["currency and kind", () => "currency_code=jpy&is_payment=false"],
+    ["no matches", () => "q=missing"],
+  ] as const) {
+    test(`signed-in and guest CSVs match list order and values for ${label}`, async () => {
+      for (const [prefix, token] of [["", aliceToken], ["/guest", `link_${guestSecret}`]] as const) {
+        const path = `${prefix}/expenses`;
+        const list = await get(`${path}?${query()}`, token);
+        const csv = await text(`${path}.csv?${query()}`, token);
+        assert.equal(list.status, 200);
+        assert.equal(csv.status, 200);
+        const rows = readCsv(csv.body).slice(1);
+        assert.deepEqual(rows.map((r) => [r[0], r[1], r[4], r[6]]),
+          list.body.expenses.map((e: { date: string; description: string; currency_code: string; is_payment: number }) =>
+            [e.date.slice(0, 10), e.description, e.currency_code, e.is_payment ? "yes" : "no"]));
+      }
+    });
+  }
+
+  test("a friend link includes direct bills with its owner and excludes either party's other bills", async () => {
+    const link = await mintAccessLink(db, { kind: "friend", userId: ghostId, createdBy: aliceId });
+    for (const [description, partner] of [["Owner and guest", aliceId], ["Other and guest", bobId]] as const) {
+      await createExpense({
+        groupId: null, description, costMinor: 100, currencyCode: "USD", date: "2026-06-03",
+        splitType: "equal", createdBy: partner,
+        participants: [{ userId: partner, paidMinor: 100 }, { userId: ghostId, paidMinor: 0 }],
+      });
+    }
+    const csv = await text("/guest/expenses.csv?group_id=none", `link_${link.secret}`);
+    assert.equal(csv.status, 200);
+    assert.deepEqual(readCsv(csv.body).slice(1).map((r) => r[1]), ["Owner and guest"]);
+  });
+
+  test("deleting and restoring a bill updates both downloads", async () => {
+    const paths = [["/expenses.csv", aliceToken], ["/guest/expenses.csv", `link_${guestSecret}`]] as const;
+    const id = ids.dinner;
+    for (const [method, suffix, expected] of [["DELETE", "", 0], ["POST", "/restore", 1]] as const) {
+      const result = await app.request(`/api/v1/expenses/${id}${suffix}`, {
+        method, headers: { Authorization: `Bearer ${aliceToken}` },
+      });
+      assert.equal(result.status, 200);
+      for (const [path, token] of paths) {
+        const csv = await text(`${path}?q=Dinner`, token);
+        assert.equal(csv.status, 200);
+        assert.equal(readCsv(csv.body).length - 1, expected);
+      }
+    }
   });
 
   test("an empty result is still a valid file with its header", async () => {
@@ -540,4 +609,31 @@ describe("restore", () => {
     });
     assert.equal(res.status, 404);
   });
+});
+
+test("CSV exports cover the entire history across SQLite chunks, including equal-date ties", async () => {
+  // Above both the former 20,000-row limit and SQLite's 32,766 bind variables.
+  const count = 32_770;
+  const insert = sqlite.prepare(`INSERT INTO expenses
+    (id, description, group_id, cost_minor, currency_code, date) VALUES (?, ?, ?, 100, 'USD', '2026-01-01T00:00:00.000Z')`);
+  const share = sqlite.prepare(`INSERT INTO expense_users
+    (expense_id, user_id, paid_share_minor, owed_share_minor) VALUES (?, ?, 100, 100)`);
+  sqlite.transaction(() => {
+    for (let i = 0; i < count; i++) {
+      const id = String(i).padStart(26, "0");
+      insert.run(id, `History ${i}`, flatId);
+      share.run(id, aliceId);
+    }
+  })();
+
+  for (const [path, token] of [["/expenses.csv", aliceToken], ["/guest/expenses.csv", `link_${guestSecret}`]] as const) {
+    const csv = await text(`${path}?q=History`, token);
+    assert.equal(csv.status, 200);
+    // Generated descriptions have no delimiters or embedded newlines.
+    const lines = csv.body.trimEnd().split("\n").slice(1);
+    assert.equal(lines.length, count);
+    for (const [i, line] of lines.entries()) {
+      assert.equal(line.split(",")[1], `History ${count - i - 1}`);
+    }
+  }
 });

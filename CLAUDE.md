@@ -663,8 +663,8 @@ cannot mean one thing on a screen and another in a download.
 - **Filters narrow a scope, never widen it.** The group endpoint applies them on
   top of its own group, so `GET /groups/A/expenses?group_id=B` returns nothing
   rather than B's expenses. There is a test for that specifically.
-- **`q` is `instr(lower(...))`, not LIKE**, so searching for `50%` finds a
-  percent sign instead of matching everything.
+- **`q` uses Unicode lowercase substring matching.** Searching for `50%`
+  finds a literal percent sign in both the browser and SQLite.
 - **Malformed filters are ignored, not rejected.** A stale bookmark should show
   your expenses, not a validation error.
 - **No amount range.** Amounts are per-currency integers; "more than 50" has no

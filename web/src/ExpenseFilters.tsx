@@ -28,7 +28,8 @@ import { Modal } from "./Modal.tsx";
 import { MoreIcon } from "./Icons.tsx";
 import { useCurrencies } from "./money.tsx";
 import { useLocalDb } from "./sync/SyncProvider.tsx";
-import { localExpenseCsv } from "./db/queries.ts";
+import { useMirrorReady } from "./localData.ts";
+import { localExpenseCsv, type LocalExpenseSummary } from "./db/queries.ts";
 
 function modalFilterCount(value: ExpenseQuery): number {
   return (
@@ -49,7 +50,7 @@ export function ExpenseFilters({
   groups,
   people,
   payers,
-  csvScope,
+  expenses,
   csvFilename = "expenses",
 }: {
   value: ExpenseQuery;
@@ -60,20 +61,14 @@ export function ExpenseFilters({
   people?: Array<{ id: string; name: string; nickname?: string | null }>;
   /** Offer a "paid by" picker, scoped to whoever can appear on this screen's bills. */
   payers?: Array<{ id: string; name: string; nickname?: string | null }>;
-  /**
-   * The scope the screen itself imposes, for the download only.
-   *
-   * The CSV endpoint is `/api/v1/expenses.csv` - everything the caller can see -
-   * so on a group or friend screen the filters alone would hand back the whole
-   * ledger. Passing the screen's own scope here keeps the file equal to the list
-   * above it, which is the entire promise of putting the link in this bar.
-   */
-  csvScope?: ExpenseQuery;
+  /** The same filtered rows rendered by ExpenseList. Undefined while loading. */
+  expenses: LocalExpenseSummary[] | undefined;
   csvFilename?: string;
 }) {
   const categories = useCategories();
   const { currencies } = useCurrencies();
   const db = useLocalDb();
+  const ready = useMirrorReady();
   const { user } = useAuth();
   const [open, setOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -150,20 +145,15 @@ export function ExpenseFilters({
 
         {menuOpen && (
           <div className="filters-more-menu" role="menu">
-            {/* Built from the mirror and handed to the browser as a blob, rather
-                than a link to /api/v1/expenses.csv. That endpoint still exists
-                and still works - it is what curl and the API docs use - but a
-                link to it is the one thing on this bar that would fail with no
-                network, and the document it returns is identical to this one
-                by construction. */}
             <button
               type="button"
               role="menuitem"
-              disabled={!db || !user}
+              title={!ready ? "Available after this device finishes syncing expense history." : undefined}
+              disabled={!ready || !db || !user || !expenses || q !== (value.q ?? "")}
               onClick={() => {
                 setMenuOpen(false);
-                if (!db || !user) return;
-                void localExpenseCsv(db, user.id, { ...csvScope, ...value }).then((csv) => {
+                if (!db || !user || !expenses) return;
+                void localExpenseCsv(db, expenses).then((csv) => {
                   const url = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
                   const anchor = document.createElement("a");
                   anchor.href = url;

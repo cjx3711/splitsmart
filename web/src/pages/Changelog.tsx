@@ -14,6 +14,14 @@ type Entry = {
 
 const ENTRIES: Entry[] = [
   {
+    version: "0.2.6",
+    date: "21 November 2026",
+    items: [
+      "CSV downloads match the filtered expense list in the same order. Group downloads include bills paid and shared entirely by other group members.",
+      "Signed-in and guest CSV downloads include the full matching history, even above 20,000 expenses. Devices with older offline copies recover missing bills on their next sync.",
+    ],
+  },
+  {
     version: "0.2.5",
     date: "29 September 2026",
     items: [

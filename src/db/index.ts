@@ -15,6 +15,8 @@ export function openDatabase(path: string = env.DATABASE_PATH): SQLite.Database 
   mkdirSync(dirname(path), { recursive: true });
 
   const db = new SQLite(path);
+  // SQLite lower() only folds ASCII. Match the browser's description search.
+  db.function("unicode_lower", { deterministic: true }, (value: string) => value.toLowerCase());
   db.pragma("journal_mode = WAL");
   db.pragma("foreign_keys = ON");
   db.pragma("busy_timeout = 5000");

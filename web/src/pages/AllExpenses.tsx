@@ -21,7 +21,7 @@ export function AllExpenses() {
   const { user } = useAuth();
   const [filters, setFilters] = useState<ExpenseQuery>({});
 
-  const expenses = useExpenses(filters)?.expenses ?? null;
+  const expenses = useExpenses(filters)?.expenses;
   const friends = useRelatedPeople()?.people ?? [];
   const groups = useGroups()?.groups ?? [];
   const ready = useMirrorReady();
@@ -45,10 +45,11 @@ export function AllExpenses() {
         groups={groups}
         people={friends}
         payers={payers}
+        expenses={expenses}
         csvFilename="splitsmart-expenses"
       />
 
-      {expenses === null ? (
+      {expenses === undefined ? (
         <Skeleton kind="expenseList" />
       ) : (
         <ExpenseList

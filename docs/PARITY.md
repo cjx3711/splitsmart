@@ -326,8 +326,8 @@ Built. `src/routes/native/expense-filters.ts` is the one definition, shared by
 the three list endpoints and the CSV export; `web/src/ExpenseFilters.tsx` is the
 one bar, on the all-expenses, group and friend screens.
 
-One implementation note worth keeping: `q` is `instr(lower(...))`, not `LIKE`, so
-a search for `50%` finds a percent sign instead of matching every row.
+Both the browser and SQLite use Unicode lowercase substring matching. A search
+for `50%` finds a literal percent sign.
 
 **Native list endpoints** (all expenses, group, friend): `q` (description
 substring), `group_id`, `friend_id`, `dated_after`, `dated_before`,

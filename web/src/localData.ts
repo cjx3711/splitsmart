@@ -20,7 +20,7 @@
  */
 import { useAuth } from "./App.tsx";
 import { useLocal } from "./sync/useLocal.ts";
-import { useSync } from "./sync/SyncProvider.tsx";
+import { isMirrorReady } from "./db/local.ts";
 import {
   localComments,
   localExpense,
@@ -46,7 +46,7 @@ import type { ExpenseQuery } from "./api.ts";
  * which on a fresh install with no network are the same empty list.
  */
 export function useMirrorReady(): boolean {
-  return useSync().status?.bootstrapped ?? false;
+  return useLocal(isMirrorReady) ?? false;
 }
 
 export function useGroups() {

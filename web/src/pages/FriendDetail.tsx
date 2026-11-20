@@ -719,13 +719,12 @@ export function FriendDetail() {
           )}
 
           <h2>Shared expenses</h2>
-          {/* No person picker: this screen IS "what is between the two of us", and
-              the download says so too via csvScope. */}
+          {/* The friend page already scopes the list to shared expenses. */}
           <ExpenseFilters
             value={filters}
             onChange={setFilters}
             payers={[{ id: user.id, name: user.name, nickname: user.nickname }, friend]}
-            csvScope={{ friendId: friend.id }}
+            expenses={expensePage?.expenses}
             csvFilename={`splitsmart-${name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`}
           />
           {expensePage === undefined ? (

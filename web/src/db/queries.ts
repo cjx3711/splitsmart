@@ -40,6 +40,7 @@ import {
 import {
   hasFilters,
   matchesFilters,
+  normaliseBound,
   type ExpenseFilters,
 } from "../../../src/domain/expense-query.ts";
 import {
@@ -85,10 +86,10 @@ async function toFilters(db: LocalDb, query: ExpenseQuery = {}): Promise<Expense
     ...(query.q?.trim() ? { q: query.q.trim() } : {}),
     ...(query.groupId ? { groupId: query.groupId } : {}),
     ...(query.friendId ? { friendId: query.friendId } : {}),
-    ...(query.datedAfter ? { datedAfter: bound(query.datedAfter) } : {}),
-    ...(query.datedBefore ? { datedBefore: bound(query.datedBefore, true) } : {}),
+    ...(query.datedAfter ? { datedAfter: normaliseBound(query.datedAfter) } : {}),
+    ...(query.datedBefore ? { datedBefore: normaliseBound(query.datedBefore, true) } : {}),
     ...(query.isPayment !== undefined ? { isPayment: query.isPayment } : {}),
-    ...(query.currencyCode ? { currencyCode: query.currencyCode } : {}),
+    ...(query.currencyCode ? { currencyCode: query.currencyCode.trim().toUpperCase() } : {}),
     ...(query.paidByUserId ? { paidByUserId: query.paidByUserId } : {}),
   };
   if (query.categoryId !== undefined) {
@@ -97,15 +98,6 @@ async function toFilters(db: LocalDb, query: ExpenseQuery = {}): Promise<Expense
     if (children.length > 0) filters.categoryChildIds = children.map((c) => c.id);
   }
   return filters;
-}
-
-/** Local re-spelling of `normaliseBound`, kept identical so the two agree. */
-function bound(value: string, inclusiveEnd = false): string {
-  if (/^\d{4}-\d{2}-\d{2}$/.test(value.trim())) {
-    return inclusiveEnd ? `${value.trim()}T23:59:59.999Z` : `${value.trim()}T00:00:00.000Z`;
-  }
-  const parsed = new Date(value);
-  return Number.isNaN(parsed.getTime()) ? value : parsed.toISOString();
 }
 
 function keep(expense: LocalExpense, filters: ExpenseFilters): boolean {
@@ -859,12 +851,14 @@ function byGroupName(a: { groupName: string | null }, b: { groupName: string | n
   return a.groupName.localeCompare(b.groupName);
 }
 
+export type LocalExpenseSummary = ExpenseSummary & Pick<LocalExpense, "details" | "people">;
+
 /** The caller's own expenses, group and one-on-one alike. Backs All Expenses. */
 export async function localExpenses(
   db: LocalDb,
   selfId: string,
   query: ExpenseQuery = {},
-): Promise<{ expenses: ExpenseSummary[] }> {
+): Promise<{ expenses: LocalExpenseSummary[] }> {
   const filters = await toFilters(db, query);
   const rows = (await liveExpenses(db))
     .filter((e) => e.shares.some((s) => s.userId === selfId) && keep(e, filters))
@@ -877,7 +871,7 @@ export async function localGroupExpenses(
   db: LocalDb,
   groupId: string,
   query: ExpenseQuery = {},
-): Promise<{ expenses: ExpenseSummary[] }> {
+): Promise<{ expenses: LocalExpenseSummary[] }> {
   const filters = await toFilters(db, query);
   // Filters narrow the group scope, never widen it: a `groupId` filter naming a
   // different group returns nothing rather than that group's expenses, same as
@@ -929,7 +923,7 @@ export async function localFriendExpenses(
   selfId: string,
   friendId: string,
   query: ExpenseQuery = {},
-): Promise<{ expenses: ExpenseSummary[] }> {
+): Promise<{ expenses: LocalExpenseSummary[] }> {
   const filters = await toFilters(db, query);
   const rows = (await liveExpenses(db))
     .filter(
@@ -943,7 +937,7 @@ export async function localFriendExpenses(
   return { expenses: await toSummaries(db, rows) };
 }
 
-async function toSummaries(db: LocalDb, rows: LocalExpense[]): Promise<ExpenseSummary[]> {
+async function toSummaries(db: LocalDb, rows: LocalExpense[]): Promise<LocalExpenseSummary[]> {
   if (rows.length === 0) return [];
 
   const categories = new Map((await db.categories.toArray()).map((c) => [c.id, c.name]));
@@ -953,6 +947,8 @@ async function toSummaries(db: LocalDb, rows: LocalExpense[]): Promise<ExpenseSu
   return rows.map((row) => ({
     id: row.id,
     description: row.description,
+    details: row.details,
+    people: row.people,
     cost_minor: row.costMinor,
     currency_code: row.currencyCode,
     date: row.date,
@@ -1185,33 +1181,20 @@ export async function localComments(
   };
 }
 
-/**
- * The CSV, built from the mirror.
- *
- * Goes through the same `csvDocument` the server calls, on rows gathered the same
- * way, so the download is byte-identical whether or not the network was up. A
- * second formatter here would eventually disagree about quoting or about which
- * currency's decimals to use, and nobody would notice until a spreadsheet did.
- */
+/** Export the displayed snapshot, including pending offline edits and its list order. */
 export async function localExpenseCsv(
   db: LocalDb,
-  selfId: string,
-  query: ExpenseQuery = {},
+  expenses: LocalExpenseSummary[],
 ): Promise<string> {
-  const { expenses } = await localExpenses(db, selfId, query);
   if (expenses.length === 0) return csvDocument([]);
 
-  const byId = new Map((await db.expenses.bulkGet(expenses.map((e) => e.id))).map((e) => [e?.id, e]));
   const currencies = new Map((await db.currencies.toArray()).map((c) => [c.code, c.decimalPlaces]));
   const users = new Map((await db.users.toArray()).map((u) => [u.id, u]));
 
   const rows: CsvExpenseRow[] = expenses.map((summary) => {
-    const row = byId.get(summary.id);
-      const decimals = currencies.get(summary.currency_code);
-      if (decimals === undefined) {
-        throw new Error(`Unknown currency ${summary.currency_code}`);
-      }
-      return {
+    const decimals = currencies.get(summary.currency_code);
+    if (decimals === undefined) throw new Error(`Unknown currency ${summary.currency_code}`);
+    return {
       date: summary.date,
       description: summary.description,
       categoryName: summary.category_name,
@@ -1220,12 +1203,12 @@ export async function localExpenseCsv(
       costMinor: summary.cost_minor,
       decimalPlaces: decimals,
       isPayment: summary.is_payment === 1,
-      details: row?.details ?? null,
+      details: summary.details,
       commentCount: summary.comment_count ?? 0,
       repeatInterval: summary.repeat_interval ?? null,
       repeatOf: summary.repeat_of ?? null,
       people: summary.shares.map((share) => {
-        const user = users.get(share.user_id);
+        const user = users.get(share.user_id) ?? summary.people?.find((p) => p.id === share.user_id);
         return {
           name: user ? displayName(user) : share.user_id,
           paidMinor: share.paid_share_minor,

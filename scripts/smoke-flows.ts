@@ -12,7 +12,9 @@
  *   yarn smoke:flows -- --out <run-dir> [--base http://localhost:5644] [--only F1,F7]
  */
 import { chromium, type Browser, type BrowserContext, type Locator, type Page } from "playwright";
-import { mkdirSync, writeFileSync } from "node:fs";
+import assert from "node:assert/strict";
+import { readCsv } from "../web/src/bulkAdd.ts";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { CAPTURE_PARAMS, STABILISE_CSS, VIEWPORTS } from "./smoke-screens.ts";
 import {
@@ -59,6 +61,19 @@ function parseMoney(texts: string[]): number[] {
 
 function dialog(page: Page) {
   return page.getByRole("dialog");
+}
+
+async function downloadExpenseRows(page: Page) {
+  await page.getByRole("button", { name: "More actions" }).click();
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByRole("menuitem", { name: "Download CSV" }).click({ timeout: 10_000 }),
+  ]);
+  const file = await download.path();
+  assert.ok(file, "CSV download completed");
+  const [header, ...rows] = readCsv(readFileSync(file, "utf8"));
+  assert.equal(header?.[1], "description");
+  return rows;
 }
 
 async function openGroupExpense(page: Page, group: string): Promise<void> {
@@ -316,7 +331,7 @@ const FLOWS: Array<{ id: string; title: string; viewport?: "desktop" | "mobile";
   },
   {
     id: "F4",
-    title: "Filters, literal percent search, CSV control",
+    title: "Filtered and empty CSV downloads",
     run: async (page, ctx) => {
       await signIn(page, "user", ctx.base);
       await settle(page);
@@ -327,16 +342,138 @@ const FLOWS: Array<{ id: string; title: string; viewport?: "desktop" | "mobile";
       await page.getByText("Coffee catch-up").filter({ visible: true }).waitFor({ timeout: 5_000 });
       await page.getByText("Friday coffee round").filter({ visible: true }).first().waitFor({ timeout: 5_000 });
 
+      const displayed = await page.locator("main .list-item-title").allInnerTexts();
+      assert.deepEqual((await downloadExpenseRows(page)).map((r) => r[1]), displayed);
+
       await search.fill("50%");
       await page.getByText("Nothing matches those filters.").waitFor({ timeout: 5_000 });
 
+      assert.deepEqual(await downloadExpenseRows(page), []);
       await page.getByRole("button", { name: "Clear" }).click();
       await page.getByText("Trader Joe's run").waitFor({ timeout: 5_000 });
 
-      await page.getByRole("button", { name: "More actions" }).click();
-      const csv = page.getByRole("menuitem", { name: "Download CSV" });
-      if (!(await csv.isEnabled())) throw new Error("Download CSV was disabled");
-      return "coffee narrowed to coffee expenses; 50% matched nothing (literal percent); CSV item enabled in the more menu.";
+      return "Coffee download matched the filtered list in order. The empty search downloaded only the header.";
+    },
+  },
+  {
+    id: "F4b",
+    title: "A bill for another group member exports only on the group screen, including offline",
+    run: async (page, ctx) => {
+      await signIn(page, "user", ctx.base);
+      await openGroup(page, "Apartment 4B");
+      const groupId = new URL(page.url()).pathname.split("/").at(-1);
+      const groupUrl = `${ctx.base}/api/v1/groups/${groupId}`;
+      const group = await (await page.request.get(groupUrl)).json();
+      const jj = group.members.find((m: { nickname: string }) => m.nickname === "JJ");
+      const description = 'CSV check, "JJ only"';
+      const created = await page.request.post(`${groupUrl}/expenses`, { data: {
+        description, details: "One line\nAnother line", date: "2026-06-01", costMinor: 1234,
+        currencyCode: "USD", splitType: "equal", participants: [{ userId: jj.id, paidMinor: 1234 }],
+      } });
+      assert.equal(created.status(), 201);
+      const { id } = await created.json();
+      try {
+        await page.reload();
+        await page.getByText(description, { exact: true }).waitFor();
+        const search = page.getByLabel("Search descriptions");
+        await search.fill(description);
+        await page.getByRole("button", { name: "Clear" }).waitFor();
+        await page.context().setOffline(true);
+        const rows = await downloadExpenseRows(page);
+        assert.deepEqual(rows.map((r) => [r[1], r[3], r[5], r[7], r[8], r[9]]),
+          [[description, "Apartment 4B", "12.34", "JJ: 12.34", "JJ: 12.34", "One line\nAnother line"]]);
+
+        await page.context().setOffline(false);
+        await clickNamed(page, "All expenses");
+        await page.getByRole("heading", { name: "All expenses" }).waitFor();
+        await search.fill(description);
+        await page.getByText("Nothing matches those filters.").waitFor();
+        assert.deepEqual(await downloadExpenseRows(page), []);
+
+        await page.goto(`${ctx.base}/app/friends/${jj.id}`);
+        await search.fill("Trader Joe");
+        await page.getByText("Trader Joe's run", { exact: true }).waitFor();
+        assert.deepEqual((await downloadExpenseRows(page)).map((r) => r[1]), ["Trader Joe's run"]);
+        await search.fill(description);
+        await page.getByText("Trader Joe's run", { exact: true }).waitFor({ state: "hidden" });
+        assert.deepEqual(await downloadExpenseRows(page), []);
+      } finally {
+        await page.context().setOffline(false);
+        const removed = await page.request.delete(`${ctx.base}/api/v1/expenses/${id}`);
+        assert.equal(removed.status(), 200);
+      }
+      return "Group CSV included JJ's bill offline, with the exact amount, shares, and multiline note. Personal and friend CSVs excluded it.";
+    },
+  },
+  {
+    id: "F4c",
+    title: "CSV waits for the final history page and repairs older partial mirrors",
+    run: async (page, ctx) => {
+      // Small synthetic pages exercise the old 51-page boundary without rendering 20k bills.
+      const finalPage = 53;
+      let template: import("../src/domain/sync-types.ts").SyncExpense;
+      let selfId: string;
+      const cursorFor = (n: number) => `7${String(n).padStart(25, "0")}`;
+      let release!: () => void;
+      const holdLast = new Promise<void>((resolve) => { release = resolve; });
+      await page.route("**/api/v1/sync/bootstrap*", async (route) => {
+        const cursor = new URL(route.request().url()).searchParams.get("cursor");
+        if (!cursor) {
+          const response = await route.fetch();
+          const first = await response.json();
+          selfId = first.self.id;
+          template = first.expenses.find((e: { description: string }) => e.description === "Coffee catch-up");
+          return route.fulfill({ json: { ...first, nextCursor: cursorFor(1) } });
+        }
+        const n = Number(cursor.slice(1)) + 1;
+        if (n === finalPage) await holdLast;
+        await route.fulfill({ json: {
+          seq: 0, expenses: [{ ...template, id: cursorFor(n), description: `CSV history ${n}` }],
+          comments: [], nextCursor: n === finalPage ? null : cursorFor(n),
+        } });
+      });
+
+      try {
+        await signIn(page, "user", ctx.base);
+        await clickNamed(page, "All expenses");
+        await page.getByText("CSV history 2", { exact: true }).waitFor();
+        await page.getByRole("button", { name: "More actions" }).click();
+        assert.equal(await page.getByRole("menuitem", { name: "Download CSV" }).isDisabled(), true);
+        await page.getByRole("button", { name: "More actions" }).click();
+      } finally {
+        release();
+      }
+      const search = page.getByLabel("Search descriptions");
+      await search.fill("CSV history");
+      await page.getByText(`CSV history ${finalPage}`, { exact: true }).waitFor();
+      const expected = Array.from({ length: finalPage - 1 }, (_, i) => `CSV history ${finalPage - i}`);
+      assert.deepEqual((await downloadExpenseRows(page)).map((r) => r[1]), expected);
+
+      // Recreate the old completion stamp, a missing final bill, and an unsynced
+      // local edit. The repair must recover the bill and keep the user's edit.
+      await page.evaluate(async ({ selfId, missing, edited }) => {
+        await new Promise<void>((resolve, reject) => {
+          const opening = indexedDB.open(`splitsmart-${selfId}`);
+          opening.onerror = () => reject(opening.error);
+          opening.onsuccess = () => {
+            const database = opening.result;
+            const tx = database.transaction(["expenses", "meta"], "readwrite");
+            const expenses = tx.objectStore("expenses");
+            expenses.delete(missing);
+            const get = expenses.get(edited);
+            get.onsuccess = () => expenses.put({ ...get.result, description: "CSV history edited", syncState: "pending" });
+            tx.objectStore("meta").put({ key: "expenseShape", value: 1 });
+            tx.oncomplete = () => { database.close(); resolve(); };
+            tx.onabort = () => reject(tx.error);
+          };
+        });
+      }, { selfId: selfId!, missing: cursorFor(finalPage), edited: cursorFor(2) });
+      await page.reload();
+      await search.fill("CSV history");
+      await page.getByText(`CSV history ${finalPage}`, { exact: true }).waitFor();
+      expected[expected.length - 1] = "CSV history edited";
+      assert.deepEqual((await downloadExpenseRows(page)).map((r) => r[1]), expected);
+      return "Downloaded through page 53, recovered the missing final bill after upgrade, and preserved a pending edit.";
     },
   },
   {

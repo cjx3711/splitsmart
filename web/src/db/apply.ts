@@ -381,6 +381,17 @@ export async function applyBootstrapPage(db: LocalDb, page: BootstrapPage): Prom
   await putGroups(db, page.groups ?? []);
   await putGroupMembers(db, page.members ?? []);
   await putFriendships(db, page.friendships ?? []);
-  await putExpenses(db, page.expenses ?? []);
-  await putComments(db, page.comments ?? []);
+  // A retry or repair can revisit a bill while its offline edit is queued.
+  // Check and write in one transaction so an edit made during sync also survives.
+  const expenses = page.expenses ?? [];
+  const comments = page.comments ?? [];
+  await db.transaction("rw", [db.expenses, db.comments, db.users, db.meta, db.friendships, db.groupMembers], async () => {
+    const localExpenses = await db.expenses.bulkGet(expenses.map((e) => e.id));
+    await putExpenses(db, expenses.filter((e, i) => {
+      const local = localExpenses[i];
+      return !local || (local.syncState === "synced" && local.version <= e.version);
+    }));
+    const localComments = await db.comments.bulkGet(comments.map((c) => c.id));
+    await putComments(db, comments.filter((_, i) => !localComments[i] || localComments[i].syncState === "synced"));
+  });
 }

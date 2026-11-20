@@ -9,6 +9,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { readCsv } from "../../../web/src/bulkAdd.ts";
 
 const tempDir = mkdtempSync(join(tmpdir(), "splitsmart-export-zip-"));
 process.env.DATABASE_PATH = join(tempDir, "test.db");
@@ -103,6 +104,13 @@ before(async () => {
     content: "Due on the first",
   });
 
+  for (const [scope, description] of [[groupId, "Carol's group bill"], [null, "Carol's private bill"]] as const) {
+    await createExpense({
+      groupId: scope, description, costMinor: 200, currencyCode: "USD", date: "2026-03-02",
+      splitType: "equal", createdBy: carolId, participants: [{ userId: carolId, paidMinor: 200 }],
+    });
+  }
+
   apiToken = (await createApiToken(aliceId, "test")).token;
 });
 
@@ -140,7 +148,7 @@ describe("GET /api/v1/export.zip", () => {
     assert.match(account, /alice@example.com/);
 
     const expenses = unzipFile(zip, "expenses.csv");
-    assert.match(expenses, /Rent/);
+    assert.deepEqual(readCsv(expenses).slice(1).map((r) => r[1]), ["Carol's group bill", "Rent"]);
     assert.match(expenses, /1000\.00/);
 
     const comments = unzipFile(zip, "comments.csv");
