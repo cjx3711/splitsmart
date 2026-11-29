@@ -17,27 +17,43 @@
  * Amounts are parsed against the SELECTED currency's decimal places, not a
  * hardcoded 2. Typing 1000 with JPY selected means one thousand yen.
  *
- * In itemized mode the amount box is DERIVED, not typed: a restaurant bill is
- * lines plus tax plus tip, and deriving it is also what keeps the tax and tip
- * figures in agreement with the gap the engine spreads.
+ * In itemized mode the split uses the total of the lines, tax and tip.
  */
 import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { LuArrowDownLeft, LuArrowUpRight, LuUsersRound } from "react-icons/lu";
 import { formatMoney, type ExpenseInput, type Group, type RepeatInterval } from "./api.ts";
 import { REPEAT_INTERVALS, repeatLabel } from "../../src/domain/recurring.ts";
 import { useCurrencies, useParseMoney } from "./money.tsx";
 import { CurrencySelect } from "./CurrencySelect.tsx";
-import { CategoryButton, DEFAULT_CATEGORY_ID } from "./categories.tsx";
+import { CategoryButton, DEFAULT_CATEGORY_ID, useCategories } from "./categories.tsx";
 import { PeoplePicker, type Person } from "./PeoplePicker.tsx";
 import { PaidByField, type Payment } from "./PaidBy.tsx";
-import { SplitEditor, buildSplit, itemizedTotal, useSplitDraft, type SplitDraftInit } from "./SplitEditor.tsx";
+import { SPLIT_MODES, SplitEditor, buildSplit, itemizedTotal, useSplitDraft, type SplitDraftInit } from "./SplitEditor.tsx";
 import { ExpenseDateField } from "./ExpenseDateField.tsx";
 import { localToday } from "./expenseDate.ts";
 import { HelpTip } from "./HelpTip.tsx";
 import { EXPENSE_PRESETS, expensePreset, type ExpensePreset } from "./expensePresets.ts";
+import { useCategoryKeywords } from "./CategoryKeywordsProvider.tsx";
+import { matchCategoryKeyword } from "../../src/domain/category-keywords.ts";
+import { MathField } from "./MathField.tsx";
+import { GroupSelect } from "./GroupSelect.tsx";
 
 /** Kept as the old name so SettleUpForm and friends need no churn. */
 export type Payer = Person;
 export type { Person };
+
+function ExpensePresetIcon({ preset }: { preset: ExpensePreset }) {
+  const shared = preset === "i-paid" || preset === "they-paid";
+  // Repayment direction, from the current user's perspective.
+  const incoming = preset === "they-owe" || preset === "i-paid";
+  const Arrow = incoming ? LuArrowDownLeft : LuArrowUpRight;
+  return (
+    <span className="expense-choice-icon" aria-hidden="true">
+      {shared && <LuUsersRound size={18} />}
+      <Arrow className={incoming ? "positive" : "negative"} size={shared ? 12 : 18} />
+    </span>
+  );
+}
 
 /**
  * A placeholder in the selected currency's own precision.
@@ -73,6 +89,7 @@ export function ExpenseForm({
   onGroupChange,
   onSubmit,
   onCancel,
+  onBulkAdd,
   submitLabel = "Add expense",
   className = "card stack",
   initial,
@@ -90,6 +107,7 @@ export function ExpenseForm({
   onSubmit: (input: ExpenseInput) => Promise<void>;
   /** Shown next to Save. Closing without this is the ✕ / Escape path. */
   onCancel?: () => void;
+  onBulkAdd?: () => void;
   submitLabel?: string;
   /** Pass "stack" inside a Modal (the dialog already draws the surround). */
   className?: string;
@@ -111,7 +129,13 @@ export function ExpenseForm({
   const [amount, setAmount] = useState(initial?.amount ?? "");
   const [currency, setCurrency] = useState(defaultCurrency);
   const [date, setDate] = useState(initial?.date ?? localToday);
-  const [categoryId, setCategoryId] = useState<number>(initial?.categoryId ?? DEFAULT_CATEGORY_ID);
+  const categories = useCategories();
+  const { settings: categoryKeywords } = useCategoryKeywords();
+  const [manualCategoryId, setManualCategoryId] = useState<number | null>(initial?.categoryId ?? null);
+  const categoryMatch = manualCategoryId === null && categoryKeywords
+    ? matchCategoryKeyword(description, categoryKeywords) : null;
+  const categoryId = manualCategoryId ?? categoryMatch?.categoryId ?? DEFAULT_CATEGORY_ID;
+  const categoryName = categories.find((category) => category.id === categoryId)?.name;
   const [notes, setNotes] = useState(initial?.details ?? "");
   const [showNotes, setShowNotes] = useState(Boolean(initial?.details));
   const [participantIds, setParticipantIds] = useState<string[]>(initialParticipantIds);
@@ -140,6 +164,7 @@ export function ExpenseForm({
     .filter((p): p is Person => p !== undefined);
 
   const others = people.filter((person) => person.id !== currentUserId);
+  const includesYou = people.some((person) => person.id === currentUserId);
   const selectedOtherPayer = others.some((person) => person.id === otherPayerId)
     ? otherPayerId
     : others[0]?.id ?? "";
@@ -150,6 +175,7 @@ export function ExpenseForm({
   const activeDraft = preset ? { ...draft, ...preset.split } : draft;
   const activePayment = preset?.payment ?? payment;
   const needsOtherPayer = splitChoice === "i-owe" || splitChoice === "they-paid";
+  const splitMode = simple ? undefined : SPLIT_MODES.find((mode) => mode.id === draft.mode);
 
   function openAdvanced() {
     if (preset) {
@@ -268,7 +294,7 @@ export function ExpenseForm({
       setAmount("");
       setNotes("");
       setShowNotes(false);
-      setCategoryId(DEFAULT_CATEGORY_ID);
+      setManualCategoryId(null);
       setRepeatInterval(null);
       draft.reset();
       setSplitChoice("i-paid");
@@ -285,18 +311,18 @@ export function ExpenseForm({
       {error && <p className="error">{error}</p>}
 
       <div>
-        <label htmlFor="expense-people">With you and</label>
+        <label htmlFor="expense-people">{includesYou ? "With you and" : "Participants"}</label>
         <PeoplePicker
+          id="expense-people"
           candidates={candidates}
           selectedIds={participantIds}
           onChange={setParticipantIds}
-          lockedId={currentUserId}
-          emptyHint="Search your friends by name"
+          lockedId={includesYou ? currentUserId : undefined}
         />
       </div>
 
       <div className="expense-headline">
-        <CategoryButton value={categoryId} onChange={setCategoryId} />
+        <CategoryButton categories={categories} value={categoryId} onChange={setManualCategoryId} />
         <div className="stack" style={{ flex: 1, gap: "0.5rem" }}>
           <div>
             <label htmlFor="description">Description</label>
@@ -308,22 +334,24 @@ export function ExpenseForm({
               autoFocus
               required
             />
+            {categoryMatch && categoryName && <small className="category-match muted" role="status">{categoryName} · matched “{categoryMatch.keyword}”</small>}
+            {!initial && manualCategoryId !== null && categoryKeywords?.enabled && <button type="button" className="link" onClick={() => setManualCategoryId(null)}>Use automatic category</button>}
           </div>
 
-          <div className="form-grid">
-            <div>
-              <label htmlFor="amount">Amount</label>
-              <input
-                id="amount"
-                value={itemizing ? (formatMoney(costMinor, decimals ?? 2) ?? "") : amount}
-                onChange={(e) => setAmount(e.target.value)}
-                placeholder={amountPlaceholder(decimals)}
-                inputMode="decimal"
-                readOnly={itemizing}
-                title={itemizing ? "Added up from the line items, tax and tip below" : undefined}
-                required={!itemizing}
-              />
-            </div>
+          <div className={itemizing ? undefined : "form-grid"}>
+            {!itemizing && (
+              <div>
+                <label htmlFor="amount">Amount</label>
+                <MathField
+                  id="amount"
+                  value={amount}
+                  onChange={setAmount}
+                  decimalPlaces={decimals}
+                  placeholder={amountPlaceholder(decimals)}
+                  required
+                />
+              </div>
+            )}
             <div>
               <label htmlFor="currency">Currency</label>
               <CurrencySelect id="currency" value={currency} onChange={setCurrency} />
@@ -334,7 +362,10 @@ export function ExpenseForm({
 
       <section className="stack expense-split-section" aria-label="Expense split">
         <div className="expense-split-heading">
-          <span>Split</span>
+          <span className="with-help">
+            Split
+            {splitMode && <HelpTip label={`About ${splitMode.label}`}>{splitMode.hint}</HelpTip>}
+          </span>
           <button type="button" className="link" onClick={simple ? openAdvanced : () => selectPreset(basicChoice)}>
             {simple ? "Advanced split mode" : "Basic split mode"}
           </button>
@@ -350,38 +381,23 @@ export function ExpenseForm({
                   aria-pressed={splitChoice === option.id}
                   onClick={() => selectPreset(option.id)}
                 >
+                  <ExpensePresetIcon preset={option.id} />
                   {option.label}
                 </button>
               ))}
             </div>
           </fieldset>
         )}
-        {simple && (
-          <div className="expense-simple-summary">
-            {others.length === 0 ? (
-              <p className="split-hint">Add someone above to share this expense with.</p>
-            ) : needsOtherPayer && others.length > 1 ? (
-              <div>
-                <label htmlFor="expense-other-payer">Who paid?</label>
-                <select id="expense-other-payer" value={selectedOtherPayer} onChange={(e) => setOtherPayerId(e.target.value)}>
-                  {others.map((person) => <option key={person.id} value={person.id}>{person.label}</option>)}
-                </select>
-                <p className="split-hint">
-                  {splitChoice === "i-owe" ? "You owe this person the full amount." : "Everyone, including you, shares the cost equally."}
-                </p>
-              </div>
-            ) : (
-              <p className="split-hint">
-                {splitChoice === "i-owe" && `You owe ${others[0]!.label} the full amount.`}
-                {splitChoice === "they-owe" && (others.length === 1
-                  ? `${others[0]!.label} owes you the full amount.`
-                  : "The others owe you the full amount, split equally between them.")}
-                {splitChoice === "i-paid" && "You paid. Everyone, including you, shares the cost equally."}
-                {splitChoice === "they-paid" && `${others[0]!.label} paid. Everyone, including you, shares the cost equally.`}
-              </p>
-            )}
+        {simple && others.length === 0 && <p className="split-hint">Add someone to split this expense.</p>}
+        {simple && others.length > 1 && needsOtherPayer && (
+          <div>
+            <label htmlFor="expense-other-payer">Who paid?</label>
+            <select id="expense-other-payer" value={selectedOtherPayer} onChange={(e) => setOtherPayerId(e.target.value)}>
+              {others.map((person) => <option key={person.id} value={person.id}>{person.label}</option>)}
+            </select>
           </div>
         )}
+        {splitChoice === "they-owe" && others.length > 1 && <p className="split-hint">The others split the full amount equally.</p>}
 
         {!simple && (
           <div id="expense-advanced" className="stack">
@@ -456,26 +472,14 @@ export function ExpenseForm({
               </button>
             )}
           </div>
-
+          {onBulkAdd && <button type="button" className="link" onClick={onBulkAdd}>Bulk add</button>}
         </div>
       </details>
 
       {groups && (
         <div>
           <label htmlFor="expense-group">Group</label>
-          <select
-            id="expense-group"
-            value={groupId ?? ""}
-            onChange={(e) => onGroupChange?.(e.target.value === "" ? null : e.target.value)}
-            disabled={!onGroupChange}
-          >
-            <option value="">No group</option>
-            {groups.map((g) => (
-              <option key={g.id} value={g.id}>
-                {g.name}
-              </option>
-            ))}
-          </select>
+          <GroupSelect id="expense-group" groups={groups} value={groupId} onChange={onGroupChange} />
         </div>
       )}
 

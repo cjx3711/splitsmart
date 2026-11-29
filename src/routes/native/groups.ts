@@ -4,6 +4,7 @@
  * These speak the clean internal model: integer minor units, nested objects,
  * camelCase.
  */
+import { inferExpenseCategory } from "../../domain/category-keyword-settings.ts";
 import { Hono } from "hono";
 import { zValidator } from "@hono/zod-validator";
 import { z } from "zod";
@@ -358,7 +359,7 @@ export const groupRoutes = new Hono<AppEnv>()
       "expenses.id", "expenses.description", "expenses.cost_minor",
       "expenses.currency_code", "expenses.date", "expenses.is_payment",
       "expenses.split_type", "expenses.split_meta", "expenses.repeat_interval",
-      "expenses.repeat_of", "expenses.metadata", "categories.name as category_name",
+      "expenses.repeat_of", "expenses.metadata", "expenses.category_id", "categories.name as category_name",
     ])
     .select(commentCountSql().as("comment_count"))
     .where("expenses.group_id", "=", groupId)
@@ -412,7 +413,7 @@ export const groupRoutes = new Hono<AppEnv>()
         ...input,
         groupId,
         details: input.details ?? null,
-        categoryId: input.categoryId ?? null,
+        categoryId: input.categoryId === undefined ? await inferExpenseCategory(auth.id, input.description) : input.categoryId,
         createdBy: auth.id,
       });
       return c.json({ id: expenseId }, 201);
@@ -719,7 +720,7 @@ export const expenseRoutes = new Hono<AppEnv>()
       ...input,
       groupId,
       details: input.details ?? null,
-      categoryId: input.categoryId ?? null,
+      categoryId: input.categoryId === undefined ? await inferExpenseCategory(auth.id, input.description) : input.categoryId,
       createdBy: auth.id,
     });
     return c.json({ id: expenseId }, 201);
@@ -742,7 +743,7 @@ export const expenseRoutes = new Hono<AppEnv>()
       "expenses.id", "expenses.description", "expenses.cost_minor",
       "expenses.currency_code", "expenses.date", "expenses.is_payment",
       "expenses.split_type", "expenses.split_meta", "expenses.group_id",
-      "expenses.repeat_interval", "expenses.repeat_of", "expenses.metadata",
+      "expenses.repeat_interval", "expenses.repeat_of", "expenses.metadata", "expenses.category_id",
       "categories.name as category_name", "groups.name as group_name",
     ])
     .select(commentCountSql().as("comment_count"))

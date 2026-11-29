@@ -17,13 +17,15 @@ import { buildExpenseCsv, csvRow } from "./expense-csv.ts";
 import { displayName, knownEmail } from "./person.ts";
 import { listRelatedUserIds } from "./friends.ts";
 import { zipFiles } from "./zip.ts";
+import { getCategoryKeywordSettings } from "./category-keyword-settings.ts";
 
 export async function buildExportZip(database: DB, userId: string): Promise<Uint8Array> {
-  const [account, expenseIds, groups, people] = await Promise.all([
+  const [account, expenseIds, groups, people, categoryKeywords] = await Promise.all([
     loadAccount(database, userId),
     visibleExpenseIds(database, userId),
     loadGroups(database, userId),
     loadPeople(database, userId),
+    getCategoryKeywordSettings(userId, database),
   ]);
   const [expensesCsv, commentsCsv] = await Promise.all([
     buildExpenseCsv(database, expenseIds),
@@ -34,6 +36,7 @@ export async function buildExportZip(database: DB, userId: string): Promise<Uint
   return zipFiles([
     { name: "README.txt", body: readme(exportedAt) },
     { name: "account.csv", body: account },
+    { name: "category-keywords.json", body: JSON.stringify(categoryKeywords, null, 2) },
     { name: "expenses.csv", body: expensesCsv },
     { name: "comments.csv", body: commentsCsv },
     { name: "groups.csv", body: groups },
@@ -47,6 +50,7 @@ function readme(exportedAt: string): string {
     `Exported at ${exportedAt}`,
     "",
     "account.csv     Your profile (name, email, preferred currency).",
+    "category-keywords.json  Your automatic category setting and keyword mappings.",
     "expenses.csv    Bills you can see. Same columns as GET /api/v1/expenses.csv:",
     "                money is a decimal string; the currency is its own column.",
     "comments.csv    Comments on those bills, including generated system notes.",

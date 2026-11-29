@@ -26,6 +26,7 @@ import { CurrencySelect } from "./CurrencySelect.tsx";
 import { type Payer } from "./ExpenseForm.tsx";
 import { HelpTip } from "./HelpTip.tsx";
 import { SwapIcon } from "./Icons.tsx";
+import { MathField } from "./MathField.tsx";
 
 export interface SettlePayment {
   fromUserId: string;
@@ -170,12 +171,12 @@ export function SettleUpForm({
       <div className="form-grid">
         <div>
           <label htmlFor="settleAmount">Amount</label>
-          <input
+          <MathField
             id="settleAmount"
             value={amount}
-            onChange={(e) => setAmount(e.target.value)}
+            onChange={setAmount}
+            decimalPlaces={decimalsFor(currency)}
             placeholder={decimalsFor(currency) === 0 ? "2000" : "20.00"}
-            inputMode="decimal"
             autoFocus
             required
           />

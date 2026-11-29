@@ -30,6 +30,7 @@ try {
   await page.getByRole('button', { name: 'Bulk add', exact: true }).waitFor();
   await page.getByRole('button', { name: 'Expense', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'New expense' });
+  await dialog.getByText('More options', { exact: true }).click();
   await dialog.getByRole('button', { name: 'Bulk add', exact: true }).waitFor();
   await page.screenshot({ path: `${output}/expense-dialog.png`, fullPage: true, animations: 'disabled' });
   await dialog.getByRole('button', { name: 'Bulk add', exact: true }).click();

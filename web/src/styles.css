@@ -668,6 +668,10 @@ h3 {
 }
 
 .crumbs a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 1.6rem;
   color: var(--muted);
   text-decoration: none;
 }
@@ -675,33 +679,6 @@ h3 {
 .crumbs a:hover {
   color: var(--text);
   text-decoration: underline;
-}
-
-/* The back arrow needs a real tap target; the text trail alone is too thin. */
-.crumbs-back {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  width: 1.6rem;
-  height: 1.6rem;
-  margin-left: -0.25rem;
-  border-radius: var(--radius-sm);
-  font-size: 1rem;
-  line-height: 1;
-  text-decoration: none;
-}
-
-.crumbs-back:hover {
-  background: var(--surface-2);
-  color: var(--text);
-  text-decoration: none;
-}
-
-/* The current page is already the <h1> underneath; dim it so the trail reads
-   as context rather than competing with the title. */
-.crumbs [aria-current="page"] {
-  color: var(--text);
 }
 
 .page-head {
@@ -2207,6 +2184,39 @@ input::placeholder {
   color: var(--muted);
 }
 
+.math-field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 2.75rem;
+  gap: 0.25rem;
+  width: 100%;
+  min-width: 0;
+}
+
+.math-field > input {
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+button.math-field-trigger {
+  display: grid;
+  place-items: center;
+  min-height: 2.75rem;
+  padding: 0;
+  border-color: var(--border-strong);
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.math-field > input[aria-invalid="true"] {
+  border-color: var(--negative);
+}
+
+.math-field-error {
+  grid-column: 1 / -1;
+  font-size: 0.75rem;
+  color: var(--negative);
+}
+
 button {
   padding: 0.5rem 0.9rem;
   border-radius: var(--radius-sm);
@@ -2240,7 +2250,8 @@ button {
   font-size: 0.75em;
 }
 
-.currency-select-menu {
+.currency-select-menu,
+.group-select-menu {
   position: fixed;
   z-index: 30;
   display: flex;
@@ -2263,7 +2274,8 @@ button {
   outline: none;
 }
 
-.currency-select-list {
+.currency-select-list,
+.group-select-list {
   list-style: none;
   margin: 0;
   padding: 0.25rem;
@@ -2285,7 +2297,8 @@ button {
   border-top: 1px solid var(--border);
 }
 
-.currency-select-option {
+.currency-select-option,
+.group-select-option {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
@@ -2300,7 +2313,8 @@ button {
 }
 
 .currency-select-option.highlighted,
-.currency-select-option:hover {
+.currency-select-option:hover,
+.group-select-option.highlighted {
   background: var(--surface-2);
 }
 
@@ -2323,10 +2337,63 @@ button {
   color: var(--muted);
 }
 
-.currency-select-empty {
+.currency-select-empty,
+.group-select-empty {
   padding: 0.5rem 0.6rem;
   color: var(--muted);
   font-size: 0.875rem;
+}
+
+.group-select {
+  position: relative;
+}
+
+.group-select input {
+  padding-right: 2rem;
+}
+
+.group-select-caret {
+  position: absolute;
+  inset: 0 0.7rem 0 auto;
+  display: flex;
+  align-items: center;
+  color: var(--muted);
+  font-size: 0.75em;
+  pointer-events: none;
+}
+
+.group-select input[aria-expanded="true"] + .group-select-caret {
+  transform: rotate(180deg);
+}
+
+.group-select-list {
+  overscroll-behavior: contain;
+}
+
+.group-select-list:empty {
+  display: none;
+}
+
+.group-select-option {
+  align-items: center;
+  min-height: 2.75rem;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+@media (hover: hover) {
+  .group-select-option:hover {
+    background: var(--surface-2);
+  }
+}
+
+.group-select-option[aria-selected="true"] {
+  font-weight: 650;
+}
+
+.group-select-option svg {
+  flex: none;
+  color: var(--accent);
 }
 
 button:hover:not(:disabled) {
@@ -2666,10 +2733,12 @@ button.icon:hover:not(:disabled) {
   gap: 0.3rem;
 }
 
+.split-row-input .math-field {
+  width: 9rem;
+}
+
 .split-row-input input {
-  width: 6.5rem;
   text-align: right;
-  font-variant-numeric: tabular-nums;
 }
 
 .split-row-unit {
@@ -2697,14 +2766,13 @@ button.icon:hover:not(:disabled) {
 
 .split-item-head {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 7rem auto;
+  grid-template-columns: minmax(0, 1fr) 9rem auto;
   gap: 0.4rem;
   align-items: center;
 }
 
 .split-item-amount {
   text-align: right;
-  font-variant-numeric: tabular-nums;
 }
 
 .split-item-people {
@@ -2744,8 +2812,7 @@ button.icon:hover:not(:disabled) {
   margin-top: 0.5rem;
 }
 
-/* Subtotal / tax / tip / grand total. The grand total IS the expense amount in
-   itemized mode; the amount box up top is read-only and mirrors this. */
+/* The grand total is the expense amount in itemized mode. */
 .split-totals {
   margin-top: 0.6rem;
   border-top: 1px solid var(--border);
@@ -2772,9 +2839,7 @@ button.icon:hover:not(:disabled) {
 }
 
 .split-total-row input {
-  width: 8rem;
   text-align: right;
-  font-variant-numeric: tabular-nums;
 }
 
 .split-total-row.is-total > :first-child {
@@ -2795,8 +2860,7 @@ button.icon:hover:not(:disabled) {
 
 /* --- people picker -------------------------------------------------------- */
 
-/* An email-style To: field. The chips are the expense's participants; the
-   split editor below renders one row per chip. */
+/* An email-style To: field for the other participants. */
 .people-picker {
   position: relative;
 }
@@ -2824,13 +2888,6 @@ button.icon:hover:not(:disabled) {
   border: 1px solid var(--border);
 }
 
-.person-chip.is-locked {
-  background: transparent;
-  border-color: transparent;
-  color: var(--muted);
-  padding-left: 0.1rem;
-}
-
 .person-chip-remove {
   width: auto;
   padding: 0;
@@ -2856,6 +2913,11 @@ button.icon:hover:not(:disabled) {
 
 .people-input:focus {
   outline: none;
+}
+
+.people-chips:has(.people-input:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .people-menu {
@@ -2958,17 +3020,35 @@ button.icon:hover:not(:disabled) {
 
 .expense-choice {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.25rem;
-  padding: 0.7rem;
-  justify-content: center;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.5rem;
   min-height: 3rem;
   text-align: left;
   font-size: 0.9rem;
+  line-height: 1.3;
   background: var(--surface-2);
   color: var(--text);
   border: 1px solid var(--border-strong);
+}
+
+.expense-choice-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 2.25rem;
+  height: 2rem;
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+}
+
+@media (max-width: 360px) {
+  .expense-choice {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.3rem;
+  }
 }
 
 .expense-choice.is-active {
@@ -3027,6 +3107,33 @@ button.icon:hover:not(:disabled) {
 
 /* --- category ------------------------------------------------------------- */
 
+.category-icon,
+.category-button {
+  --category-color: var(--category-color-dark);
+}
+
+@media (prefers-color-scheme: light) {
+  .category-icon,
+  .category-button {
+    --category-color: var(--category-color-light);
+  }
+}
+
+.category-icon {
+  flex: none;
+  color: var(--category-color);
+}
+
+.category-label > .category-icon {
+  margin-inline-end: 0.28rem;
+  vertical-align: -0.15em;
+}
+
+.category-match {
+  display: block;
+  margin-top: 0.25rem;
+}
+
 /* The big square to the left of the description, where Splitwise puts a
    receipt glyph. Ours shows the chosen category. See web/src/categories.tsx. */
 .expense-headline {
@@ -3042,15 +3149,14 @@ button.icon:hover:not(:disabled) {
   display: grid;
   place-items: center;
   padding: 0;
-  background: var(--surface-2);
-  border: 1px solid var(--border-strong);
+  background: color-mix(in srgb, var(--category-color) 10%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--category-color) 33%, var(--border-strong));
   color: var(--text);
   margin-top: 1.35rem;
 }
 
 .category-button:hover:not(:disabled) {
-  border-color: var(--accent);
-  color: var(--accent);
+  border-color: var(--category-color);
   filter: none;
 }
 
@@ -3091,8 +3197,7 @@ button.icon:hover:not(:disabled) {
 }
 
 .category-option.is-active {
-  background: var(--accent);
-  color: var(--accent-ink);
+  background: color-mix(in srgb, var(--accent) 10%, var(--surface));
   border-color: var(--accent);
 }
 
@@ -3109,7 +3214,7 @@ button.icon:hover:not(:disabled) {
   }
 
   .split-item-head {
-    grid-template-columns: minmax(0, 1fr) 5.5rem auto;
+    grid-template-columns: minmax(0, 1fr) 8rem auto;
   }
 }
 
@@ -3160,6 +3265,49 @@ dialog.modal::backdrop {
   overflow-y: auto;
   flex: 1 1 auto;
   min-height: 0;
+}
+
+dialog.modal.math-calculator {
+  width: min(360px, calc(100vw - 2rem));
+  max-height: min(90dvh, 600px);
+}
+
+.math-calculator-body {
+  display: grid;
+  gap: 0.65rem;
+}
+
+.math-calculator-body p {
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+.math-calculator-body input,
+.math-calculator-result {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.math-calculator-result {
+  min-height: 1.5rem;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.math-calculator-keys {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.4rem;
+}
+
+.math-calculator-keys button {
+  min-height: 2.75rem;
+  padding: 0.35rem;
+  font-size: 1.125rem;
+}
+
+.math-calculator-body > button {
+  min-height: 2.75rem;
 }
 
 .expense-form-actions {
@@ -5174,7 +5322,6 @@ a.sync-status:hover {
 }
 
 /* CSV bulk add: the review table scrolls within the page on narrow screens. */
-.expense-bulk-entry { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; padding-bottom: 1rem; border-bottom: 1px solid var(--border); }
 .bulk-main { max-width: none; }
 .bulk-fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
 .bulk-defaults > summary { cursor: pointer; font-weight: 600; }
@@ -5190,12 +5337,12 @@ a.sync-status:hover {
 .bulk-review-summary, .bulk-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; }
 .bulk-table-scroll { max-width: 100%; overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius); }
 .bulk-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
-.bulk-table caption { text-align: left; padding: 0.75rem; font-weight: 600; }
 .bulk-table th, .bulk-table td { padding: 0.65rem; text-align: left; vertical-align: top; border-top: 1px solid var(--border); }
 .bulk-table thead { background: var(--surface-2); }
 .bulk-table input, .bulk-table select { min-width: 145px; }
 .bulk-table td:nth-child(3) input, .bulk-table td:nth-child(10) input { min-width: 220px; }
-.bulk-table td:nth-child(4) input { min-width: 110px; width: 110px; }
+.bulk-table td:nth-child(4) .math-field { width: 150px; }
+.bulk-table td:nth-child(4) input { min-width: 0; }
 .bulk-table td:nth-child(5) select { min-width: 90px; width: 90px; }
 .bulk-table .bulk-people { min-width: 230px; }
 .bulk-table td:last-child { min-width: 250px; }
@@ -5203,3 +5350,45 @@ a.sync-status:hover {
 .bulk-table ul { margin: 0; padding-left: 1rem; }
 .bulk-row-invalid > th { color: var(--negative); border-left: 3px solid var(--negative); }
 @media (max-width: 600px) { .bulk-default-grid { grid-template-columns: 1fr; } }
+.settings-links {
+  display: grid;
+  justify-items: start;
+  gap: 0.65rem;
+  margin-block: 1.25rem;
+}
+
+/* Account keyword editor: compact rows without a wide table on phones. */
+.keyword-fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+.keyword-toggle { display: flex; align-items: center; gap: .6rem; }
+.keyword-toggle input { width: auto; }
+.keyword-editor { margin-top: 1rem; }
+.keyword-rule { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) auto; gap: .6rem; align-items: end; }
+.keyword-rule > * { min-width: 0; }
+.keyword-rule button { width: auto; }
+.keyword-text { align-self: center; overflow-wrap: anywhere; }
+.keyword-actions { display: flex; gap: .75rem; align-items: center; flex-wrap: wrap; }
+.keyword-view[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+.keyword-history-list { display: grid; gap: .65rem; list-style: none; margin: 0; padding: 0; }
+.keyword-history-card {
+  display: grid;
+  gap: .55rem;
+  padding: .75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  overflow-wrap: anywhere;
+}
+.keyword-history-choice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .35rem .75rem;
+}
+.keyword-history-choice > div { min-width: 0; }
+.keyword-history-choice small { display: block; }
+@media (max-width: 600px) {
+  .keyword-rule { grid-template-columns: minmax(0, 1fr) auto; }
+  .keyword-rule > :first-child { grid-column: 1 / -1; }
+  .keyword-new-rule { grid-template-columns: minmax(0, 1fr); }
+  .keyword-new-rule button { justify-self: start; }
+}

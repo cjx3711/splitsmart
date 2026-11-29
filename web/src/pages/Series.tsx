@@ -32,12 +32,12 @@ export function Series() {
     ? [
         { label: "Groups", to: "/groups" },
         { label: series.groupName ?? "Group", to: `/groups/${series.groupId}` },
-        { label: series.title, to: `/expenses/${series.templateId}` },
+        { label: "Original expense", to: `/expenses/${series.templateId}` },
         { label: "Series" },
       ]
     : [
         { label: "All expenses", to: "/expenses" },
-        { label: series.title, to: `/expenses/${series.templateId}` },
+        { label: "Original expense", to: `/expenses/${series.templateId}` },
         { label: "Series" },
       ];
 

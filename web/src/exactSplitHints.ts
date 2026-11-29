@@ -1,4 +1,5 @@
-import { parseAmount, splitEvenly } from "../../src/domain/money.ts";
+import { splitEvenly } from "../../src/domain/money.ts";
+import { parseCalculatedAmount } from "./mathExpression.ts";
 
 /** Suggestions only: blank fields still count as zero until the user types. */
 export function exactSplitHints(
@@ -14,7 +15,7 @@ export function exactSplitHints(
     for (const id of participantIds) {
       const raw = (values[id] ?? "").trim();
       if (!raw) { empty.push(id); continue; }
-      const amount = parseAmount(raw, decimals);
+      const amount = parseCalculatedAmount(raw, decimals);
       if (amount < 0) return null;
       allocated += amount;
       if (!Number.isSafeInteger(allocated)) return null;

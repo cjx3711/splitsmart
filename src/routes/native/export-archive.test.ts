@@ -137,6 +137,7 @@ describe("GET /api/v1/export.zip", () => {
     assert.deepEqual(zipFilenames(zip), [
       "README.txt",
       "account.csv",
+      "category-keywords.json",
       "expenses.csv",
       "comments.csv",
       "groups.csv",
@@ -146,6 +147,9 @@ describe("GET /api/v1/export.zip", () => {
     const account = unzipFile(zip, "account.csv");
     assert.match(account, /Alice Anderson/);
     assert.match(account, /alice@example.com/);
+    const keywords = JSON.parse(unzipFile(zip, "category-keywords.json"));
+    assert.equal(keywords.enabled, true);
+    assert.ok(keywords.rules.some((rule: { keyword: string; categoryId: number }) => rule.keyword === "FairPrice" && rule.categoryId === 12));
 
     const expenses = unzipFile(zip, "expenses.csv");
     assert.deepEqual(readCsv(expenses).slice(1).map((r) => r[1]), ["Carol's group bill", "Rent"]);

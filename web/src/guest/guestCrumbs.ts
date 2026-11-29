@@ -57,10 +57,9 @@ export function seriesCrumbs(
     expenseId: string;
     groupId: string | null;
     groupName: string | null;
-    title: string;
   },
 ): Crumb[] {
-  const trail = expenseCrumbs(session, expense);
+  const trail = expenseCrumbs(session, { ...expense, title: "Original expense" });
   const last = trail[trail.length - 1];
   if (last) last.to = `/expenses/${expense.expenseId}`;
   trail.push({ label: "Series" });

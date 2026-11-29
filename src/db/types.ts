@@ -50,6 +50,13 @@ export interface UsersTable {
   deleted_at: string | null;
 }
 
+export interface CategoryKeywordSettingsTable {
+  user_id: string;
+  enabled: number;
+  rules: string;
+  revision: number;
+}
+
 export interface SessionsTable {
   id: string;
   token_hash: string;
@@ -298,6 +305,7 @@ export interface DatabaseBackupsTable {
 }
 
 export interface Database {
+  category_keyword_settings: CategoryKeywordSettingsTable;
   currencies: CurrenciesTable;
   users: UsersTable;
   sessions: SessionsTable;

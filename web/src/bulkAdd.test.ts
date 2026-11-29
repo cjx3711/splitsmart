@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { bulkPrompt, MAX_BULK_ROWS, parseBulkCsv, readCsv, validateBulkRow, type BulkContext, type BulkDefaults } from "./bulkAdd.ts";
+import { bulkPrompt, MAX_BULK_ROWS, parseBulkCsv, readCsv, updateBulkRow, validateBulkRow, type BulkContext, type BulkDefaults } from "./bulkAdd.ts";
 import { computeSplit } from "../../src/domain/split.ts";
 
 const context: BulkContext = {
@@ -12,6 +12,19 @@ const context: BulkContext = {
 };
 const defaults: BulkDefaults = { group: "", currency: "USD", payer: "me-id", splitWith: ["me-id", "bob-id"] };
 const row = () => parseBulkCsv("date,description,amount\n2026-09-24,Dinner,10.01", context, defaults)[0]!;
+
+it("categorizes bulk descriptions and preserves imported and manual choices", () => {
+  const ctx: BulkContext = { ...context, categoryKeywords: { enabled: true, revision: 1, rules: [{ keyword: "dinner", categoryId: 1 }, { keyword: "taxi", categoryId: 3 }] } };
+  const parsed = parseBulkCsv("date,description,amount,category\n2026-10-10,Dinner,10,\n2026-10-10,Dinner,10,2", ctx, defaults);
+  assert.equal(parsed[0]!.category, "1");
+  assert.equal(parsed[1]!.category, "2");
+  assert.equal(updateBulkRow(parsed[0]!, { description: "Taxi" }, ctx).category, "3");
+  assert.equal(updateBulkRow(parsed[0]!, { description: "unknown" }, ctx).category, "");
+  const manual = updateBulkRow(parsed[0]!, { category: "" }, ctx);
+  assert.equal(updateBulkRow(manual, { description: "Taxi" }, ctx).category, "");
+  assert.equal(updateBulkRow(parsed[1]!, { description: "Taxi" }, ctx).category, "2");
+  assert.equal(updateBulkRow(parsed[0]!, {}, { ...ctx, categoryKeywords: { ...ctx.categoryKeywords!, enabled: false } }).category, "");
+});
 
 describe("CSV bulk add", () => {
   it("handles BOM, CRLF, escaped quotes, commas, multiline notes and blank lines", () => {

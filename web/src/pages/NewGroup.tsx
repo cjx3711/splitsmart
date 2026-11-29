@@ -105,7 +105,7 @@ export function NewGroup() {
               </HelpTip>
             </span>
             <span className="muted" style={{ display: "block", marginTop: "0.15rem" }}>
-              A owes B, B owes C becomes A owes C. Your net in the group does not change.
+              If A owes B and B owes C, A can pay C directly.
             </span>
           </span>
         </label>

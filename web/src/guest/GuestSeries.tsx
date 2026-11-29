@@ -120,7 +120,6 @@ export function GuestSeries() {
         expenseId: view.templateId,
         groupId: view.groupId,
         groupName: view.groupName,
-        title: view.title,
       })}
       personLinks={false}
     />

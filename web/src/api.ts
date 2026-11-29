@@ -17,7 +17,7 @@
 import { hc } from "hono/client";
 import type { InferRequestType, InferResponseType } from "hono/client";
 import { displayName as personDisplayName } from "../../src/domain/person.ts";
-import { parseAmount } from "../../src/domain/money.ts";
+import { parseCalculatedAmount } from "./mathExpression.ts";
 import type { SplitItem, SplitType } from "../../src/domain/split.ts";
 import type { RepeatInterval } from "../../src/domain/recurring.ts";
 import type {
@@ -316,6 +316,10 @@ export const api = {
     call(client.auth.verify.resend.$post, client.auth.verify.resend.$post()),
 
   me: () => call(client.auth.me.$get, client.auth.me.$get()),
+
+  categoryKeywords: () => call(client["category-keywords"].$get, client["category-keywords"].$get()),
+  saveCategoryKeywords: (input: InferRequestType<typeof client["category-keywords"]["$put"]>["json"]) =>
+    call(client["category-keywords"].$put, client["category-keywords"].$put({ json: input })),
 
   updateMe: (input: InferRequestType<typeof client.auth.me.$patch>["json"]) =>
     call(client.auth.me.$patch, client.auth.me.$patch({ json: input })),
@@ -689,9 +693,9 @@ export function formatMoney(minor: number, decimalPlaces: number): string {
   return `${negative ? "-" : ""}${body}`;
 }
 
-/** Share amount parsing with CSV imports and the server, including grouped digits. */
+/** Resolve arithmetic before applying the shared money parser. */
 export function parseMoney(input: string, decimalPlaces: number): number {
-  return parseAmount(input, decimalPlaces);
+  return parseCalculatedAmount(input, decimalPlaces);
 }
 
 /** Nickname if set, otherwise the name. */

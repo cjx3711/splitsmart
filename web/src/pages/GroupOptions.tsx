@@ -215,11 +215,6 @@ export function GroupOptions() {
                     still shows who paid. Imported groups keep the Splitwise setting.
                   </HelpTip>
                 </span>
-                <span className="muted" style={{ display: "block", marginTop: "0.15rem" }}>
-                  {simplifyOn
-                    ? "Friend balances and settle-up in this group are simplified."
-                    : "Friend balances and settle-up show the raw who-owes-whom from each bill."}
-                </span>
               </span>
             </label>
           </div>
@@ -243,11 +238,6 @@ export function GroupOptions() {
                     friend page marked "not counted", and both screens offer to add them back in.
                     This is your view only; it does not change what anyone else sees.
                   </HelpTip>
-                </span>
-                <span className="muted" style={{ display: "block", marginTop: "0.15rem" }}>
-                  {countsTowardsTotals
-                    ? "Balances here are part of your overall totals."
-                    : "Balances here are left out of your overall totals."}
                 </span>
               </span>
             </label>

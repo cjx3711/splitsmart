@@ -954,6 +954,7 @@ async function toSummaries(db: LocalDb, rows: LocalExpense[]): Promise<LocalExpe
     date: row.date,
     is_payment: row.isPayment ? 1 : 0,
     split_type: row.splitType,
+    category_id: row.categoryId,
     category_name: row.categoryId === null ? null : (categories.get(row.categoryId) ?? null),
     group_id: row.groupId,
     group_name: row.groupId === null ? null : (groups.get(row.groupId) ?? null),

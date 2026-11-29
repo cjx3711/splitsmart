@@ -245,6 +245,10 @@ const FLOWS: Array<{ id: string; title: string; viewport?: "desktop" | "mobile";
       await signIn(page, "user", ctx.base);
       await settle(page);
       await openGroupExpense(page, "Book Club");
+      await dialog(page).getByLabel("With you and", { exact: true }).waitFor();
+      const chips = await dialog(page).locator(".person-chip").allTextContents();
+      assert.equal(chips.length, 2);
+      assert.ok(chips.every((chip) => chip.trim() !== "You"));
       await dialog(page).getByLabel("Description").fill("Smoke test lunch");
       await dialog(page).getByLabel("Amount").fill("31.00");
       await dialog(page).getByRole("button", { name: "Advanced split mode" }).click();
@@ -295,9 +299,10 @@ const FLOWS: Array<{ id: string; title: string; viewport?: "desktop" | "mobile";
       await dialog(page).getByLabel("You: exact amount").fill("10.00");
       await dialog(page).getByLabel("Jas: exact amount").fill("10.00");
       await dialog(page).getByLabel("Danial: exact amount").fill("10.00");
-      await dialog(page).locator(".split-problem").waitFor({ timeout: 5_000 });
-      const exactMsg = (await dialog(page).locator(".split-problem").innerText()).trim();
-      if (!/add up/i.test(exactMsg)) {
+      const exactHint = dialog(page).getByRole("status").filter({ hasText: "left to allocate" });
+      await exactHint.waitFor({ timeout: 5_000 });
+      const exactMsg = (await exactHint.innerText()).trim();
+      if (parseMoney([exactMsg])[0] !== 7000) {
         throw new Error(`exact problem was ${JSON.stringify(exactMsg)}`);
       }
 

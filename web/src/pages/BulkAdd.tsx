@@ -1,4 +1,5 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useCategoryKeywords } from "../CategoryKeywordsProvider.tsx";
 import { Link, useSearchParams } from "react-router-dom";
 import { useAuth } from "../App.tsx";
 import { useGroups, useGroupMembers, useMirrorReady, useRelatedPeople } from "../localData.ts";
@@ -7,10 +8,12 @@ import { Amounts, useCurrencies } from "../money.tsx";
 import { useSync } from "../sync/SyncProvider.tsx";
 import { ulid } from "../../../src/domain/ulid.ts";
 import { DataLoading } from "../DataLoading.tsx";
-import { BULK_COLUMNS, MAX_CSV_BYTES, MAX_BULK_ROWS, bulkPrompt, parseBulkCsv, validateBulkRow, type BulkContext, type BulkDefaults, type BulkPerson, type BulkRow } from "../bulkAdd.ts";
+import { MathField } from "../MathField.tsx";
+import { BULK_COLUMNS, MAX_CSV_BYTES, MAX_BULK_ROWS, bulkPrompt, parseBulkCsv, updateBulkRow, validateBulkRow, type BulkContext, type BulkDefaults, type BulkPerson, type BulkRow } from "../bulkAdd.ts";
 
 export function BulkAdd() {
   const { user } = useAuth();
+  const { settings: categoryKeywords } = useCategoryKeywords();
   const related = useRelatedPeople();
   const groupData = useGroups();
   const groups = groupData?.groups ?? [];
@@ -23,10 +26,11 @@ export function BulkAdd() {
     return <><div className="page-head"><h1>Bulk add</h1></div><DataLoading /></>;
   }
   const context: BulkContext = {
+    categoryKeywords,
     selfId: user.id,
     people: [...new Map([user, ...related.people, ...[...members.values()].flat()].map((p) => [p.id, p])).values()],
     groups: groups.map((g) => ({ id: g.id, name: g.name, memberIds: (members.get(g.id) ?? []).map((m) => m.id), defaultCurrency: g.default_currency })),
-    categories: categories.map((c) => ({ id: c.id, name: c.name, path: categoryPath(categories, c.id) ?? c.name })),
+    categories: categories.filter((c) => c.parent_id !== null).map((c) => ({ id: c.id, name: c.name, path: categoryPath(categories, c.id) ?? c.name })),
     currencies,
   };
   const group = groups.find((g) => g.id === params.get("group"));
@@ -64,6 +68,9 @@ function BulkAddForm({ context, initial }: { context: BulkContext; initial: Bulk
   const [csv, setCsv] = useState("");
   const [filename, setFilename] = useState("");
   const [rows, setRows] = useState<BulkRow[]>([]);
+  useEffect(() => {
+    setRows((current) => current.map((row) => updateBulkRow(row, {}, context)));
+  }, [context.categoryKeywords]);
   const [reviewing, setReviewing] = useState(false);
   const [error, setError] = useState("");
   const [copied, setCopied] = useState(false);
@@ -78,7 +85,7 @@ function BulkAddForm({ context, initial }: { context: BulkContext; initial: Bulk
   const totals = new Map<string, number>();
   for (const result of validations) if (result.input) totals.set(result.input.currencyCode, (totals.get(result.input.currencyCode) ?? 0) + result.input.costMinor);
   const peopleFor = (group: string) => group ? context.people.filter((p) => context.groups.find((g) => g.id === group)?.memberIds.includes(p.id)) : context.people;
-  const patch = (key: string, value: Partial<BulkRow>) => setRows((current) => current.map((row) => row.key === key ? { ...row, ...value } : row));
+  const patch = (key: string, value: Partial<BulkRow>) => setRows((current) => current.map((row) => row.key === key ? updateBulkRow(row, value, context) : row));
   const currencyOptions = (value: string) => <>{!context.currencies.some((c) => c.code === value) && <option value={value}>{value || "Choose currency"} (unrecognized)</option>}{context.currencies.map((c) => <option key={c.code} value={c.code}>{c.code}</option>)}</>;
   const groupOptions = (value: string) => <><option value="">No group</option>{value && !context.groups.some((g) => g.id === value) && <option value={value}>{value} (unrecognized)</option>}{context.groups.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}</>;
   const payerOptions = (value: string, group: string) => <>{!peopleFor(group).some((p) => p.id === value) && <option value={value}>{value || "Choose payer"} (unrecognized)</option>}{peopleFor(group).map((p) => <option key={p.id} value={p.id}>{personLabel(p, context.selfId)}</option>)}</>;
@@ -121,7 +128,7 @@ function BulkAddForm({ context, initial }: { context: BulkContext; initial: Bulk
   </>;
 
   return <>
-    <div className="page-head"><div><h1>Bulk add</h1><p className="muted">{reviewing ? "2. Review and correct every expense before adding." : "1. Upload a CSV or use your LLM to prepare one."}</p></div></div>
+    <div className="page-head"><h1>{reviewing ? "Review expenses" : "Bulk add"}</h1></div>
     {error && <p className="error" role="alert">{error}</p>}
     <fieldset className="bulk-fieldset stack" disabled={busy}>
       <details className="card bulk-defaults" open={!reviewing || undefined}>
@@ -156,26 +163,34 @@ function BulkAddForm({ context, initial }: { context: BulkContext; initial: Bulk
           <button className="inline" disabled={reading || !csv.trim()} onClick={review}>{reading ? "Reading…" : "Review expenses"}</button>
         </div>
       </> : <>
-        <div className="bulk-review-summary" role="status"><strong>{rows.length} {rows.length === 1 ? "expense" : "expenses"} · {invalidCount ? `${invalidCount} need correction` : "Ready to add"}</strong><Amounts balances={[...totals].map(([currencyCode, amountMinor]) => ({ currencyCode, amountMinor }))} /><span className="muted">Totals include valid rows only.</span></div>
-        <p className="muted">All cells are editable; scroll sideways to see every field. Remove any rows you do not want to add. Re-importing a previously added CSV creates new expenses.</p>
-        <div className="bulk-table-scroll" tabIndex={0} role="region" aria-label="Detected expenses; scroll horizontally to review all fields">
-          <table className="bulk-table"><caption>Detected expenses</caption><thead><tr>{["CSV record", "Date", "Description", "Amount", "Currency", "Paid by", "Split between (equally)", "Group", "Category", "Notes", "Review"].map((h) => <th key={h} scope="col">{h}</th>)}</tr></thead>
+        <div className="bulk-review-summary" role="status"><strong>{rows.length} {rows.length === 1 ? "expense" : "expenses"} · {invalidCount ? `${invalidCount} need correction` : "Ready to add"}</strong><Amounts balances={[...totals].map(([currencyCode, amountMinor]) => ({ currencyCode, amountMinor }))} />{invalidCount > 0 && <span className="muted">Totals include valid rows only.</span>}</div>
+        <p className="muted">Scroll sideways to see every field. Importing the same CSV again creates duplicates.</p>
+        <div className="bulk-table-scroll" tabIndex={0} role="region" aria-label="Expense review. Scroll horizontally to see all fields">
+          <table className="bulk-table" aria-label="Expenses to add"><thead><tr>{["CSV record", "Date", "Description", "Amount", "Currency", "Paid by", "Split between (equally)", "Group", "Category", "Notes", "Review"].map((h) => <th key={h} scope="col">{h}</th>)}</tr></thead>
           <tbody>{rows.map((row, index) => {
             const errors = validations[index]!.errors;
-            const textField = (field: "date" | "description" | "amount" | "notes", label: string) => <input aria-label={`${label}, record ${row.key}`} aria-describedby={errors.length ? `bulk-errors-${row.key}` : undefined} value={row[field]} inputMode={field === "amount" ? "decimal" : undefined} placeholder={field === "date" ? "YYYY-MM-DD" : undefined} onChange={(e) => patch(row.key, { [field]: e.target.value })} />;
+            const errorId = errors.length ? `bulk-errors-${row.key}` : undefined;
+            const textField = (field: "date" | "description" | "notes", label: string) => <input aria-label={`${label}, record ${row.key}`} aria-describedby={errorId} value={row[field]} placeholder={field === "date" ? "YYYY-MM-DD" : undefined} onChange={(e) => patch(row.key, { [field]: e.target.value })} />;
             return <tr key={row.key} className={errors.length ? "bulk-row-invalid" : ""}>
-              <th scope="row">{row.key}</th><td>{textField("date", "Date")}</td><td>{textField("description", "Description")}</td><td>{textField("amount", "Amount")}</td>
+              <th scope="row">{row.key}</th><td>{textField("date", "Date")}</td><td>{textField("description", "Description")}</td>
+              <td><MathField
+                aria-label={`Amount, record ${row.key}`}
+                aria-describedby={errorId}
+                value={row.amount}
+                onChange={(amount) => patch(row.key, { amount })}
+                decimalPlaces={context.currencies.find((c) => c.code === row.currency)?.decimal_places ?? null}
+              /></td>
               <td><select aria-label={`Currency, record ${row.key}`} value={row.currency} onChange={(e) => patch(row.key, { currency: e.target.value })}>{currencyOptions(row.currency)}</select></td>
               <td><select aria-label={`Paid by, record ${row.key}`} value={row.payer} onChange={(e) => patch(row.key, { payer: e.target.value })}>{payerOptions(row.payer, row.group)}</select></td>
               <td><PeopleSelect label={`Split between, record ${row.key}`} value={row.splitWith} onChange={(splitWith) => patch(row.key, { splitWith })} people={peopleFor(row.group)} context={context} /></td>
               <td><select aria-label={`Group, record ${row.key}`} value={row.group} onChange={(e) => patch(row.key, { group: e.target.value })}>{groupOptions(row.group)}</select></td>
               <td><select aria-label={`Category, record ${row.key}`} value={row.category} onChange={(e) => patch(row.key, { category: e.target.value })}><option value="">Uncategorized</option>{row.category && !context.categories.some((c) => String(c.id) === row.category) && <option value={row.category}>{row.category} (unrecognized)</option>}{context.categories.map((c) => <option key={c.id} value={c.id}>{c.path}</option>)}</select></td>
-              <td>{textField("notes", "Notes")}</td><td>{errors.length ? <ul className="error" id={`bulk-errors-${row.key}`}>{errors.map((e) => <li key={e}>{e}</li>)}</ul> : <span className="positive">Ready</span>}<button className="link" aria-label={`Remove record ${row.key}`} onClick={() => setRows(rows.filter((r) => r.key !== row.key))}>Remove</button></td>
+              <td>{textField("notes", "Notes")}</td><td>{errors.length > 0 && <ul className="error" id={`bulk-errors-${row.key}`}>{errors.map((e) => <li key={e}>{e}</li>)}</ul>}<button className="link" aria-label={`Remove record ${row.key}`} onClick={() => setRows(rows.filter((r) => r.key !== row.key))}>Remove</button></td>
             </tr>;
           })}</tbody></table>
         </div>
         <div className="bulk-actions"><button className="secondary inline" onClick={() => setReviewing(false)}>Back to CSV</button><button className="inline" disabled={invalidCount > 0 || !rows.length || !engine} onClick={() => void save()}>{busy ? "Adding…" : `Add ${rows.length} ${rows.length === 1 ? "expense" : "expenses"}`}</button></div>
-        <p className="muted">Back to CSV lets you reparse the source; reviewing again replaces your table corrections. Expenses are saved together on this device, then synced using the normal expense flow.</p>
+        <p className="muted">Reviewing the CSV again discards edits made in this table.</p>
       </>}
     </fieldset>
   </>;

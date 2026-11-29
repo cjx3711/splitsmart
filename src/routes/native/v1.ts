@@ -18,6 +18,7 @@ import { commentRoutes, expenseCommentRoutes } from "./comments.ts";
 import { exportRoutes } from "./export.ts";
 import { syncRoutes } from "./sync.ts";
 import { adminRoutes } from "./admin.ts";
+import { categoryKeywordRoutes } from "./category-keywords.ts";
 
 export const nativeApi = new Hono<AppEnv>()
   .route("/auth", authRoutes)
@@ -30,6 +31,7 @@ export const nativeApi = new Hono<AppEnv>()
   .route("/comments", commentRoutes)
   .route("/activity", activityRoutes)
   .route("/categories", categoryRoutes)
+  .route("/category-keywords", categoryKeywordRoutes)
   .route("/import", importRoutes)
   .route("/sync", syncRoutes)
   .route("/admin", adminRoutes)

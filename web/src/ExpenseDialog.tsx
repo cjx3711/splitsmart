@@ -83,12 +83,6 @@ export function ExpenseDialog({
   return (
     <>
       <Modal open={open} title={title} onClose={requestClose}>
-        {onBulkAdd && (
-          <div className="expense-bulk-entry">
-            <span className="muted">Adding several expenses from a CSV?</span>
-            <button type="button" className="secondary inline" onClick={onBulkAdd}>Bulk add</button>
-          </div>
-        )}
         <ExpenseForm
           className="stack"
           candidates={candidates}
@@ -102,6 +96,7 @@ export function ExpenseDialog({
           submitLabel={submitLabel}
           allowRepeat={allowRepeat}
           onCancel={requestClose}
+          onBulkAdd={onBulkAdd}
           onSubmit={async (input) => {
             await onSubmit(input);
             onClose();

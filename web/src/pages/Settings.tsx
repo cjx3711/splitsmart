@@ -16,6 +16,7 @@ import { DeleteAccountButton } from "../DeleteAccount.tsx";
 import { ClearLocalDataButton } from "../ClearLocalData.tsx";
 import { useSync } from "../sync/SyncProvider.tsx";
 import { patchPerson, revertPerson } from "../sync/localFirst.ts";
+import { CategoryKeywordSettings } from "../CategoryKeywordSettings.tsx";
 
 /**
  * Account settings. Tokens, import, and the two delete actions used to share
@@ -144,59 +145,44 @@ export function Settings() {
         </div>
       )}
 
-      <h2 className="with-help">
-        Import from Splitwise
-        <HelpTip label="About importing from Splitwise">
-          Bring your groups, friends and expense history across. You supply your own Splitwise API
-          key; it is used for that import only and never stored. People are matched to existing
-          accounts by email address, and you see exactly who matched before anything is written.
-        </HelpTip>
-      </h2>
-      <OnlineOnly what="Importing from Splitwise">
-        <Link to="/import">Start an import</Link>
-      </OnlineOnly>
+      <CategoryKeywordSettings />
 
-      {user?.isAdmin && (
-        <>
-          <h2 className="with-help">
-            Admin
-            <HelpTip label="About admin">
-              Usage counts and database backups for this instance. Not a ledger browser: no
-              amounts, titles, or link secrets.
-            </HelpTip>
-          </h2>
-          <OnlineOnly what="Opening the admin panel">
-            <button type="button" className="inline" onClick={() => navigate("/admin")}>
-              Open admin
-            </button>
+      <nav className="settings-links" aria-label="Account tools">
+        <div className="with-help">
+          <OnlineOnly what="Importing from Splitwise">
+            <Link to="/import">Import from Splitwise</Link>
           </OnlineOnly>
-        </>
-      )}
+          <HelpTip label="About importing from Splitwise">
+            Bring across your groups, friends and expense history. SplitSmart uses your Splitwise API
+            key only for the import and previews email matches before making any changes.
+          </HelpTip>
+        </div>
+        <div className="with-help">
+          <Link to="/settings/tokens">API tokens</Link>
+          <HelpTip label="About API tokens">
+            Use tokens to connect scripts and other apps to your account.
+          </HelpTip>
+        </div>
+        {user?.isAdmin && (
+          <div className="with-help">
+            <OnlineOnly what="Opening the admin panel">
+              <Link to="/admin">Admin</Link>
+            </OnlineOnly>
+            <HelpTip label="About admin">
+              Usage counts and database backups for this instance.
+            </HelpTip>
+          </div>
+        )}
+      </nav>
 
-      <h2 className="with-help">
-        Export your data
-        <HelpTip label="About exporting">
-          A zip of CSV files covering this account: expenses, comments, groups, people, and your
-          profile. Money is a decimal string with the currency in its own column, same as the
-          download on the expenses screen. Nothing in the ledger changes.
-        </HelpTip>
-      </h2>
+      <h2>Export your data</h2>
       <p className="muted">
-        Download everything you can see as CSV files in a zip. Filtered downloads of just the
-        current expense list still live on each expenses screen.
+        Download a ZIP of your expenses, comments, groups, contacts and profile.
+        For a filtered CSV, use the download on the expense list.
       </p>
       <OnlineOnly what="Exporting your data">
         <ExportDataButton onError={setError} />
       </OnlineOnly>
-
-      <h2 className="with-help">
-        API tokens
-        <HelpTip label="About API tokens">
-          Bearer credentials for /api/v1. Cookie sessions are for this browser; tokens are for
-          scripts and other apps. The API documentation is linked from that page.
-        </HelpTip>
-      </h2>
-      <Link to="/settings/tokens">Manage API tokens</Link>
 
       <h2 className="with-help">
         This device

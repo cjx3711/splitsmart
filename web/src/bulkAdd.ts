@@ -1,6 +1,7 @@
-import { parseAmount } from "../../src/domain/money.ts";
+import { parseCalculatedAmount } from "./mathExpression.ts";
 import { computeSplit } from "../../src/domain/split.ts";
 import type { ExpenseInput } from "./api.ts";
+import { matchCategoryKeyword, type CategoryKeywordSettings } from "../../src/domain/category-keywords.ts";
 
 export const MAX_BULK_ROWS = 500;
 export const MAX_CSV_BYTES = 2 * 1024 * 1024;
@@ -9,6 +10,7 @@ export interface BulkPerson { id: string; name: string; nickname?: string | null
 export interface BulkGroup { id: string; name: string; memberIds: string[]; defaultCurrency?: string | null }
 export interface BulkCategory { id: number; name: string; path: string }
 export interface BulkContext {
+  categoryKeywords?: CategoryKeywordSettings | null;
   selfId: string;
   people: BulkPerson[];
   groups: BulkGroup[];
@@ -17,6 +19,7 @@ export interface BulkContext {
 }
 export interface BulkDefaults { currency: string; group: string; payer: string; splitWith: string[] }
 export interface BulkRow extends BulkDefaults {
+  categoryAutomatic?: boolean;
   key: string;
   date: string;
   description: string;
@@ -111,10 +114,24 @@ export function parseBulkCsv(text: string, context: BulkContext, defaults: BulkD
       currency: (get("currency") || defaults.currency).toUpperCase(), group,
       payer: get("paid_by") ? resolvePerson(get("paid_by"), context) : defaults.payer,
       splitWith: [...new Set(splitWith)],
-      category: get("category") ? resolve(get("category"), context.categories.map((c) => ({ id: String(c.id), names: [c.name, c.path, c.name.toLowerCase().replace(/[^a-z0-9]+/g, "_")] }))) : "",
+      category: get("category") ? resolve(get("category"), context.categories.map((c) => ({ id: String(c.id), names: [c.name, c.path, c.name.toLowerCase().replace(/[^a-z0-9]+/g, "_")] }))) : suggestedCategory(get("description"), context),
+      categoryAutomatic: !get("category"),
       notes: get("notes"),
     };
   });
+}
+
+function suggestedCategory(description: string, context: BulkContext): string {
+  const match = context.categoryKeywords && matchCategoryKeyword(description, context.categoryKeywords);
+  return match && context.categories.some((category) => category.id === match.categoryId) ? String(match.categoryId) : "";
+}
+
+/** Preserve imported/manual categories, including a deliberate Uncategorized selection. */
+export function updateBulkRow(row: BulkRow, patch: Partial<BulkRow>, context: BulkContext): BulkRow {
+  const next = { ...row, ...patch };
+  if (patch.category !== undefined) next.categoryAutomatic = false;
+  if (next.categoryAutomatic) next.category = suggestedCategory(next.description, context);
+  return next;
 }
 
 export function validateBulkRow(row: BulkRow, context: BulkContext): { errors: string[]; input?: ExpenseInput } {
@@ -127,7 +144,7 @@ export function validateBulkRow(row: BulkRow, context: BulkContext): { errors: s
   if (!currency) errors.push(`Choose a supported currency (${row.currency || "missing"}).`);
   else {
     try {
-      costMinor = parseAmount(row.amount, currency.decimal_places);
+      costMinor = parseCalculatedAmount(row.amount, currency.decimal_places);
       if (costMinor <= 0) errors.push("Amount must be greater than zero.");
     } catch (error) { errors.push(error instanceof Error ? error.message : "Invalid amount."); }
   }

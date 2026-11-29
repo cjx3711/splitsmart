@@ -41,7 +41,7 @@ test("existing databases gain the group setting without replacing ledger or memb
   const members = before.prepare("SELECT * FROM group_members").all();
   const groups = before.prepare("SELECT * FROM groups").all();
   before.close();
-  assert.equal(migrate(path), 1);
+  assert.equal(migrate(path), 2);
   const after = openDatabase(path);
   assert.deepEqual(after.prepare("SELECT * FROM expenses").all(), expenses);
   assert.deepEqual(after.prepare("SELECT * FROM group_members").all(), members);
@@ -56,7 +56,7 @@ test("existing databases gain the group setting without replacing ledger or memb
 test("development databases with the folded column retain existing settings", () => {
   const path = join(dir, "folded.db");
   oldDatabase(path, true).close();
-  assert.equal(migrate(path), 1);
+  assert.equal(migrate(path), 2);
   const connection = openDatabase(path);
   assert.deepEqual(connection.prepare("SELECT excluded_from_totals FROM groups").get(), { excluded_from_totals: 1 });
   assert.ok(connection.prepare("SELECT name FROM schema_migrations WHERE name = '003_group_excluded_totals.sql'").get());
@@ -66,7 +66,7 @@ test("development databases with the folded column retain existing settings", ()
 
 test("fresh installations run all migrations and have the same group setting", () => {
   const path = join(dir, "fresh.db");
-  assert.equal(migrate(path), 3);
+  assert.equal(migrate(path), 4);
   const connection = openDatabase(path);
   assert.ok((connection.pragma("table_info(groups)") as Array<{ name: string }>).some((c) => c.name === "excluded_from_totals"));
   connection.close();

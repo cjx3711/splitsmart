@@ -14,6 +14,16 @@ type Entry = {
 
 const ENTRIES: Entry[] = [
   {
+    version: "0.2.7",
+    date: "30 November 2026",
+    items: [
+      "Type calculations directly into number fields or use the calculator keypad. Expressions resolve when you leave the field, and money amounts round to the selected currency’s precision.",
+      "The expense group picker searches by name as you type, and the split shortcuts use icons to show who owes whom and which options split equally.",
+      "Categories have colored icons. Starter keywords such as dinner and pizza choose a category automatically, and Settings lets you save custom rules and review suggestions and conflicts from your expense history.",
+      "The expense form includes your share without a separate You chip. Bulk add is under More options, and the Dashboard, breadcrumbs, Settings, and CSV review show less repeated information.",
+    ],
+  },
+  {
     version: "0.2.6",
     date: "21 November 2026",
     items: [

@@ -681,7 +681,7 @@ export function FriendDetail() {
                     kind: "friend",
                     userId: friend.id,
                     label: `${name}'s link`,
-                    note: `They can open this without an account, or create one and claim the link to keep this history. Links expire after 3 months.`,
+                    note: "They can create an account and claim this history.",
                   },
                 ]}
                 intro="Share this link so they can view your shared expenses. Links expire after 3 months. If one is compromised, turn it off and create a new one."

@@ -45,6 +45,7 @@ import { PlusIcon } from "./Icons.tsx";
 import { Footer } from "./Footer.tsx";
 import { api } from "./api.ts";
 import { Skeleton } from "./Skeleton.tsx";
+import { CategoryKeywordsProvider } from "./CategoryKeywordsProvider.tsx";
 
 /**
  * The session, as every screen has always read it.
@@ -81,7 +82,7 @@ export function App() {
     <SyncProvider>
       <CurrencyProvider>
         <ExchangeRatesProvider>
-          <Shell />
+          <CategoryKeywordsProvider><Shell /></CategoryKeywordsProvider>
         </ExchangeRatesProvider>
       </CurrencyProvider>
     </SyncProvider>

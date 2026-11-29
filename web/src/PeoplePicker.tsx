@@ -17,20 +17,20 @@ export interface Person {
 }
 
 export function PeoplePicker({
+  id,
   candidates,
   selectedIds,
   onChange,
   lockedId,
   disabled = false,
-  emptyHint = "Search your friends by name",
 }: {
+  id: string;
   candidates: Person[];
   selectedIds: string[];
   onChange: (ids: string[]) => void;
-  /** Cannot be removed. Normally you. */
+  /** Already named by the field label. Remains part of the split. */
   lockedId?: string;
   disabled?: boolean;
-  emptyHint?: string;
 }) {
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
@@ -39,16 +39,17 @@ export function PeoplePicker({
 
   const byId = useMemo(() => new Map(candidates.map((p) => [p.id, p])), [candidates]);
   const selected = selectedIds
+    .filter((id) => id !== lockedId)
     .map((id) => byId.get(id))
     .filter((p): p is Person => p !== undefined);
 
   const matches = useMemo(() => {
     const q = query.trim().toLowerCase();
     return candidates
-      .filter((p) => !selectedIds.includes(p.id))
+      .filter((p) => p.id !== lockedId && !selectedIds.includes(p.id))
       .filter((p) => q === "" || p.label.toLowerCase().includes(q))
       .slice(0, 8);
-  }, [candidates, selectedIds, query]);
+  }, [candidates, selectedIds, lockedId, query]);
 
   function add(person: Person) {
     onChange([...selectedIds, person.id]);
@@ -88,12 +89,9 @@ export function PeoplePicker({
     <div className="people-picker">
       <div className="people-chips" onClick={() => inputRef.current?.focus()}>
         {selected.map((person) => (
-          <span
-            key={person.id}
-            className={`person-chip${person.id === lockedId ? " is-locked" : ""}`}
-          >
+          <span key={person.id} className="person-chip">
             {person.label}
-            {person.id !== lockedId && !disabled && (
+            {!disabled && (
               <button
                 type="button"
                 className="person-chip-remove"
@@ -108,6 +106,7 @@ export function PeoplePicker({
 
         {!disabled && (
           <input
+            id={id}
             ref={inputRef}
             className="people-input"
             value={query}
@@ -121,8 +120,7 @@ export function PeoplePicker({
             // precedes it, so closing waits a tick.
             onBlur={() => window.setTimeout(() => setOpen(false), 120)}
             onKeyDown={onKeyDown}
-            placeholder={selected.length === 0 ? emptyHint : "Add someone…"}
-            aria-label="Add someone to this expense"
+            placeholder="Add someone…"
           />
         )}
       </div>
@@ -149,7 +147,7 @@ export function PeoplePicker({
       {open && query.trim() !== "" && matches.length === 0 && (
         <ul className="people-menu">
           <li className="people-empty">
-            Nobody by that name. Add them on the Friends page first.
+            No matching people.
           </li>
         </ul>
       )}

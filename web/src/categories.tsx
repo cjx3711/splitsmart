@@ -12,7 +12,7 @@
  * nothing else; a per-category icon is the one place this UI is deliberately
  * better rather than merely compatible.
  */
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import {
   LuArmchair, LuBaby, LuBanknote, LuBedDouble, LuBike, LuBookOpen, LuBrain,
   LuBriefcase, LuBuilding2, LuBus, LuCar, LuCarTaxiFront, LuCircleHelp,
@@ -31,6 +31,7 @@ import { api } from "./api.ts";
 import { Modal } from "./Modal.tsx";
 import { useLocalDb } from "./sync/SyncProvider.tsx";
 import { useLiveQuery } from "dexie-react-hooks";
+import { CATEGORIES, EXTRA_LEAVES, EXTRA_PARENTS } from "../../src/db/categories.ts";
 
 /** Leaf or parent id -> our glyph. A missing id falls back to LuTag. */
 const ICONS: Record<number, IconType> = {
@@ -81,9 +82,49 @@ export interface Category {
 
 let cached: Promise<Category[]> | null = null;
 
+// Each pair is the icon color on dark and light surfaces respectively.
+const CATEGORY_COLORS = {
+  sky: ["#7dd3fc", "#036b94"],
+  neutral: ["#b4c1cb", "#506775"],
+  violet: ["#c4b5fd", "#6d3eb0"],
+  amber: ["#fbbf66", "#8a4b10"],
+  teal: ["#5eead4", "#087069"],
+  blue: ["#93c5fd", "#1d55a7"],
+  rose: ["#fda4af", "#a72a4d"],
+  indigo: ["#a5b4fc", "#4847a9"],
+  green: ["#9bd69c", "#276c3d"],
+  cyan: ["#67e8f9", "#0c6574"],
+  pink: ["#f0abdc", "#974175"],
+  orange: ["#fdab86", "#a0441e"],
+  copper: ["#edb599", "#8f4e32"],
+} as const;
+
+type CategoryTone = keyof typeof CATEGORY_COLORS;
+const PARENT_TONES: Partial<Record<number, CategoryTone>> = {
+  1: "sky", 2: "neutral", 19: "violet", 25: "amber", 27: "teal", 31: "blue",
+  40: "rose", 51: "indigo", 56: "green", 61: "cyan", 86: "pink",
+};
+const LEAF_TONES: Partial<Record<number, CategoryTone>> = {
+  12: "green", 38: "violet", 65: "copper", 66: "orange", 67: "rose",
+};
+const PARENT_BY_LEAF = new Map([
+  ...[...CATEGORIES, ...EXTRA_PARENTS].flatMap((parent) => parent.children.map((leaf) => [leaf.id, parent.id] as const)),
+  ...EXTRA_LEAVES.map((leaf) => [leaf.id, leaf.parentId] as const),
+]);
+
+function categoryColor(id: number | null): CSSProperties {
+  const tone = id === null ? "neutral" : LEAF_TONES[id] ?? PARENT_TONES[PARENT_BY_LEAF.get(id) ?? id] ?? "neutral";
+  const [dark, light] = CATEGORY_COLORS[tone];
+  return { "--category-color-dark": dark, "--category-color-light": light } as CSSProperties;
+}
+
 export function CategoryIcon({ id, size = 20 }: { id: number | null; size?: number }) {
   const Icon = (id !== null && ICONS[id]) || LuTag;
-  return <Icon size={size} aria-hidden="true" />;
+  return <Icon className="category-icon" style={categoryColor(id)} size={size} aria-hidden="true" />;
+}
+
+export function CategoryLabel({ id, children }: { id: number | null; children: ReactNode }) {
+  return <span className="category-label"><CategoryIcon id={id} size={14} />{children}</span>;
 }
 
 /** "Food and drink · Dining out", or just the parent name when that is the selection. */
@@ -255,13 +296,14 @@ export function CategoryPicker({
  * free (no z-index, no portal).
  */
 export function CategoryButton({
+  categories,
   value,
   onChange,
 }: {
+  categories: Category[];
   value: number | null;
   onChange: (id: number) => void;
 }) {
-  const categories = useCategories();
   const [open, setOpen] = useState(false);
 
   const selected = categories.find((c) => c.id === value);
@@ -271,6 +313,7 @@ export function CategoryButton({
       <button
         type="button"
         className="category-button"
+        style={categoryColor(value)}
         onClick={() => setOpen(true)}
         aria-label={`Category: ${selected?.name ?? "none"}. Change it.`}
         title={categoryPath(categories, value ?? undefined) ?? "Choose a category"}

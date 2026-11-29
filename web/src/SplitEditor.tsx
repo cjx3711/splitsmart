@@ -30,7 +30,8 @@ import { exactSplitHints } from "./exactSplitHints.ts";
 import { Amount, useCurrencies, useParseMoney } from "./money.tsx";
 import { resolvePayments, type Payment } from "./PaidBy.tsx";
 import type { Person } from "./PeoplePicker.tsx";
-import { HelpTip } from "./HelpTip.tsx";
+import { MathField } from "./MathField.tsx";
+import { resolveNumericInput } from "./mathExpression.ts";
 
 export const SPLIT_MODES: Array<{ id: SplitType; label: string; hint: string }> = [
   { id: "equal", label: "Equally", hint: "Split the total evenly between everyone on the expense." },
@@ -240,14 +241,8 @@ export function buildSplit(
 
       // Plain numbers, and legitimately fractional (33.33%, 1.5 shares).
       case "percent":
-      case "shares": {
-        if (raw === "") return 0;
-        const parsed = Number(raw);
-        if (!Number.isFinite(parsed)) {
-          throw new Error(`"${raw}" is not a number`);
-        }
-        return parsed;
-      }
+      case "shares":
+        return Number(resolveNumericInput(raw));
 
       default:
         return undefined;
@@ -374,18 +369,9 @@ export function SplitEditor({
     [draft.mode, draft.values, draft.items, draft.tax, draft.tip, costMinor, currency, payment, idKey],
   );
 
-  const mode = SPLIT_MODES.find((m) => m.id === draft.mode);
-
   return (
     <div className="split-editor stack">
       <div>
-        <div className="label-with-help">
-          <label>Split</label>
-          {mode && (
-            <HelpTip label={`About ${mode.label}`}>{mode.hint}</HelpTip>
-          )}
-        </div>
-
         {/* Splitwise's two one-sided shortcuts. They set `shares` weights rather
             than fixed amounts so that changing the total afterwards keeps them
             true (a preset that silently goes stale is worse than no preset). */}
@@ -502,11 +488,11 @@ function PersonRows({
 
               {needsValue && (
                 <span className="split-row-input">
-                  <input
+                  <MathField
                     value={draft.values[person.id] ?? ""}
-                    onChange={(e) => draft.setValue(person.id, e.target.value)}
+                    onChange={(value) => draft.setValue(person.id, value)}
+                    decimalPlaces={draft.mode === "exact" || draft.mode === "adjustment" ? decimals : null}
                     placeholder={suggested !== undefined && decimals !== null ? formatAmount(suggested, decimals) : valuePlaceholder(draft.mode, decimals)}
-                    inputMode="decimal"
                     aria-label={`${person.label}: ${valueLabel(draft.mode)}`}
                     aria-describedby={hintId}
                   />
@@ -568,11 +554,11 @@ function ItemizedEditor({
                 placeholder={`Item ${n + 1}`}
                 aria-label={`Item ${n + 1} description`}
               />
-              <input
+              <MathField
                 value={item.amount}
-                onChange={(e) => draft.updateItem(item.key, { amount: e.target.value })}
+                onChange={(amount) => draft.updateItem(item.key, { amount })}
+                decimalPlaces={decimals}
                 placeholder={amountPlaceholder}
-                inputMode="decimal"
                 className="split-item-amount"
                 aria-label={`Item ${n + 1} amount`}
               />
@@ -631,22 +617,22 @@ function ItemizedEditor({
         </div>
         <div className="split-total-row">
           <label htmlFor="split-tax">Tax</label>
-          <input
+          <MathField
             id="split-tax"
             value={draft.tax}
-            onChange={(e) => draft.setTax(e.target.value)}
+            onChange={draft.setTax}
+            decimalPlaces={decimals}
             placeholder={decimals === 0 ? "0" : `0.${"0".repeat(decimals ?? 2)}`}
-            inputMode="decimal"
           />
         </div>
         <div className="split-total-row">
           <label htmlFor="split-tip">Tip</label>
-          <input
+          <MathField
             id="split-tip"
             value={draft.tip}
-            onChange={(e) => draft.setTip(e.target.value)}
+            onChange={draft.setTip}
+            decimalPlaces={decimals}
             placeholder={decimals === 0 ? "0" : `0.${"0".repeat(decimals ?? 2)}`}
-            inputMode="decimal"
           />
         </div>
         <div className="split-total-row is-total">

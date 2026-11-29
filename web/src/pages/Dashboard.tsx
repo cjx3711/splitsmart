@@ -16,7 +16,7 @@ import { Amount, Amounts, sumByCurrency, useCurrencies } from "../money.tsx";
 import { avatarFromRow } from "../Avatar.tsx";
 import { FriendListItem } from "../FriendListItem.tsx";
 import { useAuth } from "../App.tsx";
-import { useFriends } from "../localData.ts";
+import { useFriends, useMirrorReady } from "../localData.ts";
 import { OnlineOnly } from "../OnlineOnly.tsx";
 import { ConversionFootnote, useConvertedTotal } from "../ConversionNote.tsx";
 import { BalanceDetail } from "../GroupBalances.tsx";
@@ -39,6 +39,7 @@ export function Dashboard() {
   // a pairwise net taken from two people's paid/owed on a three-way bill is
   // wrong, and expense_repayments is a write-time cache, not a source of truth.
   const friends = useFriends()?.friends ?? null;
+  const ready = useMirrorReady();
   const fxSymbols = friends?.flatMap((f) => f.balances.map((b) => b.currencyCode)) ?? [];
   const { rates } = useExchangeRates(user?.defaultCurrency ?? "", fxSymbols);
 
@@ -71,7 +72,7 @@ export function Dashboard() {
     </div>
   );
 
-  if (!friends) {
+  if (!friends || !ready) {
     return (
       <>
         {head}
@@ -104,10 +105,21 @@ export function Dashboard() {
   const positives = sumByCurrency(allBalances.filter((b) => b.amountMinor > 0));
   const negatives = sumByCurrency(allBalances.filter((b) => b.amountMinor < 0));
   const net = sumByCurrency(allBalances);
-  // Everything you have is in groups you asked not to count. "All settled" and
-  // "Nothing" would both be false, so the tiles say what is actually going on.
-  const nothingCounted =
-    allBalances.length === 0 && excludedNames.length > 0 && !showExcluded;
+  const excludedNote = <ExcludedTotalsNote
+    names={excludedNames}
+    showing={showExcluded}
+    onToggle={() => setShowExcluded((on) => !on)}
+  />;
+
+  if (allBalances.length === 0) {
+    return (
+      <>
+        {head}
+        <p className="empty">{excludedNames.length > 0 && !showExcluded ? "No balances counted." : "All settled."}</p>
+        {excludedNote}
+      </>
+    );
+  }
 
   return (
     <>
@@ -121,7 +133,7 @@ export function Dashboard() {
           <SummaryLedger
             balances={net}
             preferredCurrency={user.defaultCurrency}
-            empty={nothingCounted ? "Nothing counted" : "All settled"}
+            empty="All settled"
             signed
             showSign
           />
@@ -131,7 +143,7 @@ export function Dashboard() {
           <SummaryLedger
             balances={negatives}
             preferredCurrency={user.defaultCurrency}
-            empty={nothingCounted ? "Nothing counted" : "Nothing"}
+            empty="Nothing"
             tone="negative"
           />
         </div>
@@ -140,17 +152,13 @@ export function Dashboard() {
           <SummaryLedger
             balances={positives}
             preferredCurrency={user.defaultCurrency}
-            empty={nothingCounted ? "Nothing counted" : "Nothing"}
+            empty="Nothing"
             tone="positive"
           />
         </div>
       </div>
 
-      <ExcludedTotalsNote
-        names={excludedNames}
-        showing={showExcluded}
-        onToggle={() => setShowExcluded((on) => !on)}
-      />
+      {excludedNote}
 
       <ConversionFootnote
         sets={[net, ...counted.map((f) => f.balances)]}
@@ -160,7 +168,7 @@ export function Dashboard() {
 
       <div className="columns" style={{ marginTop: "1.75rem" }}>
         <section>
-          <h2 style={{ marginTop: 0 }}>You owe</h2>
+          <h2 style={{ marginTop: 0 }}>Who you owe</h2>
           <PeopleList
             people={youOwe}
             preferredCurrency={user.defaultCurrency}
@@ -168,7 +176,7 @@ export function Dashboard() {
           />
         </section>
         <section>
-          <h2 style={{ marginTop: 0 }}>You are owed</h2>
+          <h2 style={{ marginTop: 0 }}>Who owes you</h2>
           <PeopleList
             people={owedToYou}
             preferredCurrency={user.defaultCurrency}

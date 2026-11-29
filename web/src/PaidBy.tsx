@@ -22,6 +22,7 @@ import { Modal } from "./Modal.tsx";
 import { Amount, useCurrencies } from "./money.tsx";
 import type { Person } from "./PeoplePicker.tsx";
 import { HelpTip } from "./HelpTip.tsx";
+import { MathField } from "./MathField.tsx";
 
 export type Payment =
   | { kind: "single"; payerId: string }
@@ -176,11 +177,11 @@ export function PaidByField({
                   <div key={person.id} className="split-row">
                     <span className="split-row-name">{person.label}</span>
                     <span className="split-row-input">
-                      <input
+                      <MathField
                         value={payment.kind === "amounts" ? (payment.amounts[person.id] ?? "") : ""}
-                        onChange={(e) => setAmount(person.id, e.target.value)}
+                        onChange={(value) => setAmount(person.id, value)}
+                        decimalPlaces={decimals}
                         placeholder={decimals === 0 ? "0" : `0.${"0".repeat(decimals ?? 2)}`}
-                        inputMode="decimal"
                         aria-label={`${person.label} paid`}
                       />
                     </span>

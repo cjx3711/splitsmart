@@ -124,6 +124,7 @@ async function retireAccount(userId: string): Promise<void> {
 
 async function stripCredentials(trx: DB, userId: string): Promise<void> {
   const now = new Date().toISOString();
+  await trx.deleteFrom("category_keyword_settings").where("user_id", "=", userId).execute();
   await trx.deleteFrom("sessions").where("user_id", "=", userId).execute();
   await trx.deleteFrom("email_tokens").where("user_id", "=", userId).execute();
   await trx

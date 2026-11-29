@@ -195,7 +195,7 @@ async function loadExpenses(scope: GuestScope, limit: number, filters: ExpenseFi
       "expenses.id", "expenses.description", "expenses.cost_minor",
       "expenses.currency_code", "expenses.date", "expenses.is_payment",
       "expenses.split_type", "expenses.split_meta", "expenses.group_id",
-      "expenses.repeat_interval", "expenses.repeat_of",
+      "expenses.repeat_interval", "expenses.repeat_of", "expenses.category_id",
       "categories.name as category_name", "groups.name as group_name",
     ])
     .select(commentCountSql().as("comment_count"))

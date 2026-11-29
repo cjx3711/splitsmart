@@ -25,6 +25,7 @@ import { guestApi, guestFullName, type GuestVisiblePerson } from "./guestApi.ts"
 import { avatarFromRow } from "../Avatar.tsx";
 import { FriendListItem, oweVerb } from "../FriendListItem.tsx";
 import { Skeleton } from "../Skeleton.tsx";
+import { CategoryLabel } from "../categories.tsx";
 
 export function GuestExpense() {
   const { id } = useParams<{ id: string }>();
@@ -117,7 +118,7 @@ export function GuestExpense() {
           </h1>
           <p className="muted" style={{ margin: 0 }}>
             {expense.date.slice(0, 10)}
-            {!isPayment && expense.category_name && ` · ${expense.category_name}`}
+            {!isPayment && expense.category_name && <> · <CategoryLabel id={expense.category_id}>{expense.category_name}</CategoryLabel></>}
           </p>
         </div>
         <div className="page-actions">

@@ -8,7 +8,6 @@ import { useEffect, useState, type FormEvent } from "react";
 import { api } from "../api.ts";
 import { Breadcrumbs } from "../Breadcrumbs.tsx";
 import { ConfirmDialog } from "../ConfirmDialog.tsx";
-import { HelpTip } from "../HelpTip.tsx";
 import { NeedsConnection, OnlineOnly, useOnline } from "../OnlineOnly.tsx";
 
 export function ApiTokens() {
@@ -54,16 +53,10 @@ export function ApiTokens() {
   return (
     <>
       <Breadcrumbs trail={[{ label: "Settings", to: "/settings" }, { label: "API tokens" }]} />
-      <h1 className="with-help">
-        API tokens
-        <HelpTip label="About API tokens">
-          Use a token as the bearer credential for /api/v1. Cookie sessions are
-          for this browser; tokens are for everything else.
-        </HelpTip>
-      </h1>
+      <h1>API tokens</h1>
 
       <p className="muted">
-        Scripts, another app, a recoded Splitwise client. Send the token as{" "}
+        Send the token with API requests as{" "}
         <code>Authorization: Bearer …</code>. See the{" "}
         <a href="/docs">API documentation</a>.
       </p>

@@ -24,6 +24,7 @@ import { displayName, type ExpenseSummary, type GroupMember } from "./api.ts";
 import { Amount } from "./money.tsx";
 import { SyncBadge } from "./SyncStatusBar.tsx";
 import { PersonLink } from "./PersonLink.tsx";
+import { CategoryLabel } from "./categories.tsx";
 
 export interface PersonLookup {
   (userId: string): string;
@@ -170,7 +171,7 @@ export function ExpenseList({
                     </Link>
                   </>
                 )}
-                {!isPayment && expense.category_name && ` · ${expense.category_name}`}
+                {!isPayment && expense.category_name && <> · <CategoryLabel id={expense.category_id}>{expense.category_name}</CategoryLabel></>}
                 {!isPayment && payers.length > 0 && (
                   <>
                     {" · "}

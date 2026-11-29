@@ -154,6 +154,7 @@ export type OutboxKind =
  * `getMeta("cursor")` is a number without a cast at the call site.
  */
 export interface MetaValues {
+  categoryKeywords: import("../../../src/domain/category-keywords.ts").CategoryKeywordSettings;
   /** The pull cursor: the highest `sync_log.seq` this device has applied. */
   cursor: number;
   /** The last SUCCESSFUL sync. Not the last attempt; the UI says "last synced". */
