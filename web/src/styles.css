@@ -3096,6 +3096,46 @@ button.icon:hover:not(:disabled) {
   color: var(--accent);
 }
 
+dialog.modal.date-picker {
+  width: min(22rem, calc(100% - 2rem));
+}
+
+.date-picker-navigation {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) 4.5rem auto;
+  align-items: stretch;
+  gap: 0.35rem;
+}
+
+.date-picker-navigation input,
+.date-picker-navigation select {
+  min-width: 0;
+}
+
+.date-picker-days {
+  table-layout: fixed;
+  width: 100%;
+  text-align: center;
+  border-spacing: 0.15rem;
+}
+
+.date-picker-days th {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.date-picker-days button {
+  width: 100%;
+  min-height: 2rem;
+  padding: 0.25rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.date-picker-days button[aria-pressed="true"] {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
 .expense-more-options > summary {
   cursor: pointer;
   color: var(--muted);

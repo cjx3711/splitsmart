@@ -63,7 +63,8 @@ export function Dialog({
       if (openRef.current) onClose();
     };
     const handleClose = () => {
-      if (openRef.current) onClose();
+      // A queued close event can arrive after the dialog has reopened.
+      if (openRef.current && !dialog.open) onClose();
     };
     dialog.addEventListener("cancel", handleCancel);
     dialog.addEventListener("close", handleClose);

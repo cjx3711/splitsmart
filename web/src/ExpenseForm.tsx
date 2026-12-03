@@ -19,7 +19,7 @@
  *
  * In itemized mode the split uses the total of the lines, tax and tip.
  */
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useLayoutEffect, useMemo, useState, type FormEvent } from "react";
 import { LuArrowDownLeft, LuArrowUpRight, LuUsersRound } from "react-icons/lu";
 import { formatMoney, type ExpenseInput, type Group, type RepeatInterval } from "./api.ts";
 import { REPEAT_INTERVALS, repeatLabel } from "../../src/domain/recurring.ts";
@@ -79,6 +79,8 @@ export interface ExpenseFormInit {
   repeatInterval?: RepeatInterval | null;
 }
 
+export type ExpenseDraftStatus = "clean" | "dirty" | "saving";
+
 export function ExpenseForm({
   candidates,
   initialParticipantIds,
@@ -89,7 +91,7 @@ export function ExpenseForm({
   onGroupChange,
   onSubmit,
   onCancel,
-  onBulkAdd,
+  onDraftStatusChange,
   submitLabel = "Add expense",
   className = "card stack",
   initial,
@@ -107,7 +109,7 @@ export function ExpenseForm({
   onSubmit: (input: ExpenseInput) => Promise<void>;
   /** Shown next to Save. Closing without this is the ✕ / Escape path. */
   onCancel?: () => void;
-  onBulkAdd?: () => void;
+  onDraftStatusChange: (status: ExpenseDraftStatus) => void;
   submitLabel?: string;
   /** Pass "stack" inside a Modal (the dialog already draws the surround). */
   className?: string;
@@ -128,7 +130,9 @@ export function ExpenseForm({
   const [description, setDescription] = useState(initial?.description ?? "");
   const [amount, setAmount] = useState(initial?.amount ?? "");
   const [currency, setCurrency] = useState(defaultCurrency);
-  const [date, setDate] = useState(initial?.date ?? localToday);
+  const [initialDate] = useState(initial?.date ?? localToday);
+  const [date, setDate] = useState(initialDate);
+  const [originalGroupId, setOriginalGroupId] = useState<string | null>();
   const categories = useCategories();
   const { settings: categoryKeywords } = useCategoryKeywords();
   const [manualCategoryId, setManualCategoryId] = useState<number | null>(initial?.categoryId ?? null);
@@ -155,6 +159,30 @@ export function ExpenseForm({
   );
   const [otherPayerId, setOtherPayerId] = useState("");
   const [basicChoice, setBasicChoice] = useState<ExpensePreset>("i-paid");
+
+  // Compare raw values so partially typed amounts and splits count as drafts.
+  const splitState = JSON.stringify([
+    splitChoice, otherPayerId, payment, draft.mode, draft.values, draft.items, draft.tax, draft.tip,
+  ]);
+  const [initialSplitState] = useState(splitState);
+  const dirty =
+    description !== (initial?.description ?? "") ||
+    amount !== (initial?.amount ?? "") ||
+    notes !== (initial?.details ?? "") ||
+    currency !== defaultCurrency ||
+    date !== initialDate ||
+    manualCategoryId !== (initial?.categoryId ?? null) ||
+    repeatInterval !== (initial?.repeatInterval ?? null) ||
+    (originalGroupId !== undefined && groupId !== originalGroupId) ||
+    participantIds.join(",") !== initialParticipantIds.join(",") ||
+    splitState !== initialSplitState;
+  const status: ExpenseDraftStatus = busy ? "saving" : dirty ? "dirty" : "clean";
+  useLayoutEffect(() => onDraftStatusChange(status), [onDraftStatusChange, status]);
+
+  function changeGroup(next: string | null) {
+    setOriginalGroupId((original) => original === undefined ? groupId : original);
+    onGroupChange?.(next);
+  }
 
   const byId = useMemo(() => new Map(candidates.map((p) => [p.id, p])), [candidates]);
   // Participants in the picker's order, minus anyone the pool no longer offers
@@ -472,14 +500,13 @@ export function ExpenseForm({
               </button>
             )}
           </div>
-          {onBulkAdd && <button type="button" className="link" onClick={onBulkAdd}>Bulk add</button>}
         </div>
       </details>
 
       {groups && (
         <div>
           <label htmlFor="expense-group">Group</label>
-          <GroupSelect id="expense-group" groups={groups} value={groupId} onChange={onGroupChange} />
+          <GroupSelect id="expense-group" groups={groups} value={groupId} onChange={onGroupChange && changeGroup} />
         </div>
       )}
 

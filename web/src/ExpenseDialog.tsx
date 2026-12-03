@@ -11,7 +11,7 @@
 import { useEffect, useState } from "react";
 import { Modal } from "./Modal.tsx";
 import { ConfirmDialog } from "./ConfirmDialog.tsx";
-import { ExpenseForm, type ExpenseFormInit } from "./ExpenseForm.tsx";
+import { ExpenseForm, type ExpenseDraftStatus, type ExpenseFormInit } from "./ExpenseForm.tsx";
 import { displayName, type ExpenseInput, type Group } from "./api.ts";
 import type { Person } from "./PeoplePicker.tsx";
 
@@ -47,7 +47,6 @@ export function ExpenseDialog({
   submitLabel,
   allowRepeat,
   onSubmit,
-  onBulkAdd,
 }: {
   open: boolean;
   title: string;
@@ -63,20 +62,20 @@ export function ExpenseDialog({
   submitLabel?: string;
   allowRepeat?: boolean;
   onSubmit: (input: ExpenseInput) => Promise<void>;
-  /** Only supplied by the signed-in add flow, never edits or guest links. */
-  onBulkAdd?: () => void;
 }) {
   const [confirming, setConfirming] = useState(false);
-  // An edit is seeded from a stored bill. Closing that without saving would
-  // throw away typed changes; a blank add can just go away.
-  const confirmClose = initial !== undefined;
+  const [draftStatus, setDraftStatus] = useState<ExpenseDraftStatus>("clean");
 
   useEffect(() => {
-    if (!open) setConfirming(false);
+    if (!open) {
+      setConfirming(false);
+      setDraftStatus("clean");
+    }
   }, [open]);
 
   function requestClose() {
-    if (confirmClose) setConfirming(true);
+    if (draftStatus === "saving") return;
+    if (draftStatus === "dirty") setConfirming(true);
     else onClose();
   }
 
@@ -96,7 +95,7 @@ export function ExpenseDialog({
           submitLabel={submitLabel}
           allowRepeat={allowRepeat}
           onCancel={requestClose}
-          onBulkAdd={onBulkAdd}
+          onDraftStatusChange={setDraftStatus}
           onSubmit={async (input) => {
             await onSubmit(input);
             onClose();
@@ -107,13 +106,14 @@ export function ExpenseDialog({
         open={confirming}
         title="Discard changes?"
         confirmLabel="Discard"
+        cancelLabel="Keep editing"
         onClose={() => setConfirming(false)}
         onConfirm={() => {
           setConfirming(false);
           onClose();
         }}
       >
-        <p>This expense will stay as it was.</p>
+        <p>{initial ? "Your changes to this expense will be lost." : "Your expense draft will be lost."}</p>
       </ConfirmDialog>
     </>
   );

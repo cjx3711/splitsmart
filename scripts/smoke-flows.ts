@@ -1227,6 +1227,72 @@ const FLOWS: Array<{ id: string; title: string; viewport?: "desktop" | "mobile";
       return `Excluding Apartment 4B cut JJ's headline from ${before} to ${after} USD minor units, exactly the ${bucket} that group held; the breakdown row kept ${bucket} tagged "not counted", "Include it" restored ${before}, and the dashboard carried the same note.`;
     },
   },
+  {
+    id: "F20",
+    title: "Expense draft dismissal gives an open picker priority",
+    run: async (page, ctx) => {
+      await signIn(page, "user", ctx.base);
+      const open = page.getByRole("button", { name: "Expense", exact: true });
+      const expense = page.getByRole("dialog", { name: "New expense", exact: true });
+      const discard = page.getByRole("dialog", { name: "Discard changes?" });
+
+      await open.click();
+      await expense.waitFor();
+      await page.keyboard.press("Escape");
+      await expense.waitFor({ state: "hidden" });
+      assert.equal(await discard.isVisible(), false);
+
+      await open.click();
+      await expense.getByText("More options", { exact: true }).click();
+      assert.equal(await expense.getByText("Bulk add", { exact: true }).count(), 0);
+      const description = expense.getByLabel("Description");
+      await description.fill("Unfinished dinner");
+      const people = expense.getByPlaceholder("Add someone…");
+      await people.fill("no matching name");
+      await expense.getByText("No matching people.").waitFor();
+      await people.press("Escape");
+      await expense.getByText("No matching people.").waitFor({ state: "hidden" });
+      assert.equal(await discard.isVisible(), false);
+
+      await expense.getByLabel("Currency", { exact: true }).click();
+      const currencySearch = expense.getByPlaceholder("Search currencies…");
+      await currencySearch.press("Escape");
+      await currencySearch.waitFor({ state: "hidden" });
+      assert.equal(await discard.isVisible(), false);
+
+      const group = expense.getByRole("combobox", { name: "Group" });
+      await group.click();
+      await group.press("Escape");
+      assert.equal(await group.getAttribute("aria-expanded"), "false");
+      assert.equal(await discard.isVisible(), false);
+
+      const chooseDate = expense.getByRole("button", { name: "Choose date" });
+      const calendar = page.getByRole("dialog", { name: "Choose expense date" });
+      await chooseDate.click();
+      await calendar.getByRole("table").waitFor();
+      await page.keyboard.press("Escape");
+      await calendar.waitFor({ state: "hidden" });
+      assert.equal(await chooseDate.isVisible(), true);
+      assert.equal(await discard.isVisible(), false);
+
+      await page.keyboard.press("Escape");
+      await discard.getByRole("button", { name: "Keep editing" }).click();
+      await discard.waitFor({ state: "hidden" });
+      assert.equal(await description.inputValue(), "Unfinished dinner");
+      const date = expense.locator("time");
+      const previousDate = await date.getAttribute("datetime");
+      await chooseDate.click();
+      const selectedDay = calendar.getByRole("button", { pressed: true });
+      await selectedDay.press("ArrowRight");
+      await calendar.locator("button:focus").press("Enter");
+      await calendar.waitFor({ state: "hidden" });
+      assert.notEqual(await date.getAttribute("datetime"), previousDate);
+      await expense.getByRole("button", { name: "Cancel", exact: true }).click();
+      await discard.getByRole("button", { name: "Discard", exact: true }).click();
+      await expense.waitFor({ state: "hidden" });
+      return "Escape closed the person, currency, group, and date pickers first. Keeping the draft preserved its description, and confirming Discard closed it.";
+    },
+  },
 ];
 
 export async function runFlows(opts: {

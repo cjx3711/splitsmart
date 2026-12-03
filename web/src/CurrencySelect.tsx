@@ -127,10 +127,7 @@ export function CurrencySelect({
   }
 
   function onKeyDown(e: React.KeyboardEvent) {
-    if (e.key === "Escape") {
-      setOpen(false);
-      buttonRef.current?.focus();
-    } else if (e.key === "ArrowDown") {
+    if (e.key === "ArrowDown") {
       e.preventDefault();
       setHighlighted((i) => Math.min(i + 1, results.length - 1));
     } else if (e.key === "ArrowUp") {
@@ -144,7 +141,19 @@ export function CurrencySelect({
   }
 
   return (
-    <div className="currency-select" ref={containerRef}>
+    <div
+      className="currency-select"
+      ref={containerRef}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
+      }}
+      onKeyDown={(event) => {
+        if (event.key !== "Escape" || !open) return;
+        event.preventDefault();
+        setOpen(false);
+        buttonRef.current?.focus();
+      }}
+    >
       <button
         type="button"
         id={id}
@@ -193,6 +202,7 @@ export function CurrencySelect({
                     c.code === value ? " selected" : ""
                   }`}
                   onMouseEnter={() => setHighlighted(i)}
+                  onMouseDown={(event) => event.preventDefault()}
                   onClick={() => select(c.code)}
                 >
                   <span className="currency-select-code">{label(c)}</span>

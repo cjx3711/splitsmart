@@ -50,6 +50,7 @@ export function PeoplePicker({
       .filter((p) => q === "" || p.label.toLowerCase().includes(q))
       .slice(0, 8);
   }, [candidates, selectedIds, lockedId, query]);
+  const menuVisible = open && (matches.length > 0 || query.trim() !== "");
 
   function add(person: Person) {
     onChange([...selectedIds, person.id]);
@@ -80,13 +81,23 @@ export function PeoplePicker({
     } else if (e.key === "ArrowUp") {
       e.preventDefault();
       setHighlighted((i) => Math.max(i - 1, 0));
-    } else if (e.key === "Escape") {
-      setOpen(false);
     }
   }
 
   return (
-    <div className="people-picker">
+    <div
+      className="people-picker"
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
+      }}
+      onKeyDown={(event) => {
+        if (event.key !== "Escape" || !menuVisible) return;
+        // Take precedence over the surrounding dialog's native cancel event.
+        event.preventDefault();
+        inputRef.current?.focus();
+        setOpen(false);
+      }}
+    >
       <div className="people-chips" onClick={() => inputRef.current?.focus()}>
         {selected.map((person) => (
           <span key={person.id} className="person-chip">
@@ -116,9 +127,6 @@ export function PeoplePicker({
               setHighlighted(0);
             }}
             onFocus={() => setOpen(true)}
-            // A click on an option would otherwise be lost to the blur that
-            // precedes it, so closing waits a tick.
-            onBlur={() => window.setTimeout(() => setOpen(false), 120)}
             onKeyDown={onKeyDown}
             placeholder="Add someone…"
           />
@@ -135,6 +143,7 @@ export function PeoplePicker({
                 aria-selected={i === highlighted}
                 className={`people-option${i === highlighted ? " highlighted" : ""}`}
                 onMouseEnter={() => setHighlighted(i)}
+                onMouseDown={(event) => event.preventDefault()}
                 onClick={() => add(person)}
               >
                 {person.label}
