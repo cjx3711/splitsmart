@@ -35,7 +35,9 @@ successful login. Comparison is `timingSafeEqual`, and input is NFKC-normalised
 so the same typed password verifies across platforms. Only the hash is stored.
 
 **Web sessions** are an httpOnly cookie, `SameSite=Lax`, `Secure` when
-`NODE_ENV=production`, scoped to `/`, expiring after 30 days.
+`NODE_ENV=production`, scoped to `/`. Sessions expire after 180 days of
+inactivity. Logging in or opening the app renews the full 180 days, and
+ongoing activity renews the session once per day.
 
 **API tokens** are a separate credential: a bearer header, long-lived,
 revocable per token from Settings. They exist so external tools never need your

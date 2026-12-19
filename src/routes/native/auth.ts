@@ -17,6 +17,7 @@ import {
   createApiToken,
   revokeApiToken,
   SESSION_COOKIE,
+  sessionCookieOptions,
   type AuthenticatedUser,
 } from "../../auth/session.ts";
 import { requireAuth, type AppEnv } from "../../auth/middleware.ts";
@@ -60,18 +61,6 @@ const registerSchema = z.object({
   nickname: identityPatchSchema.shape.nickname,
   defaultCurrency: z.string().length(3).toUpperCase().default("USD"),
 });
-
-function sessionCookieOptions(expires: Date) {
-  return {
-    httpOnly: true,
-    // Lax rather than Strict so following an invite link from a chat app still
-    // arrives authenticated. None of our state-changing routes are GETs.
-    sameSite: "Lax" as const,
-    secure: env.NODE_ENV === "production",
-    path: "/",
-    expires,
-  };
-}
 
 const patchMeSchema = identityPatchSchema.extend({
   defaultCurrency: z.string().length(3).toUpperCase().optional(),

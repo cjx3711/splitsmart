@@ -257,6 +257,7 @@ const GZIP_THRESHOLD = 1024;
 
 async function pushRequest(
   payload: unknown,
+  signal?: AbortSignal,
 ): Promise<InferResponseType<typeof client.sync.push.$post, 200>> {
   const json = JSON.stringify(payload);
   const headers: Record<string, string> = { "Content-Type": "application/json" };
@@ -272,7 +273,7 @@ async function pushRequest(
     method: "POST",
     body,
     headers,
-    ...withTimeout(),
+    ...withTimeout({ signal }),
   });
   if (!res.ok) throw await toApiError(res);
   return res.json() as Promise<InferResponseType<typeof client.sync.push.$post, 200>>;
@@ -288,7 +289,9 @@ export const api = {
   login: (email: string, password: string) =>
     call(client.auth.login.$post, client.auth.login.$post({ json: { email, password } })),
 
-  logout: () => call(client.auth.logout.$post, client.auth.logout.$post()),
+  logout: () => call(client.auth.logout.$post, client.auth.logout.$post(
+    undefined, { init: { signal: AbortSignal.timeout(SYNC_FETCH_MS) } },
+  )),
 
   forgotPassword: (email: string) =>
     call(
@@ -315,7 +318,8 @@ export const api = {
   resendVerification: () =>
     call(client.auth.verify.resend.$post, client.auth.verify.resend.$post()),
 
-  me: () => call(client.auth.me.$get, client.auth.me.$get()),
+  me: (signal?: AbortSignal) =>
+    call(client.auth.me.$get, client.auth.me.$get(undefined, { init: { signal } })),
 
   categoryKeywords: () => call(client["category-keywords"].$get, client["category-keywords"].$get()),
   saveCategoryKeywords: (input: InferRequestType<typeof client["category-keywords"]["$put"]>["json"]) =>
@@ -336,7 +340,8 @@ export const api = {
   deleteAccount: (confirm: "DELETE ACCOUNT") =>
     call(client.auth.delete.$post, client.auth.delete.$post({ json: { confirm } })),
 
-  listGroups: () => call(client.groups.$get, client.groups.$get()),
+  listGroups: (signal?: AbortSignal) =>
+    call(client.groups.$get, client.groups.$get(undefined, { init: { signal } })),
 
   createGroup: (input: InferRequestType<typeof client.groups.$post>["json"]) =>
     call(client.groups.$post, client.groups.$post({ json: input }), 201),
@@ -574,10 +579,13 @@ export const api = {
   claim: (linkToken: string, userId: string) =>
     call(client.claim.$post, client.claim.$post({ json: { linkToken, userId } })),
 
-  syncBootstrap: (cursor?: string | null) =>
-    call(client.sync.bootstrap.$get, client.sync.bootstrap.$get({ query: cursor ? { cursor } : {} })),
+  syncBootstrap: (cursor?: string | null, signal?: AbortSignal) =>
+    call(client.sync.bootstrap.$get, client.sync.bootstrap.$get(
+      { query: cursor ? { cursor } : {} },
+      { init: { signal } },
+    )),
 
-  syncPull: (since: number, limit?: number) =>
+  syncPull: (since: number, limit?: number, signal?: AbortSignal) =>
     call(
       client.sync.pull.$get,
       client.sync.pull.$get({
@@ -585,7 +593,7 @@ export const api = {
           since: String(since),
           ...(limit === undefined ? {} : { limit: String(limit) }),
         },
-      }),
+      }, { init: { signal } }),
     ),
 
   /** The tip of the server log, plus this caller's visible clocks. */
@@ -597,13 +605,17 @@ export const api = {
       }),
     ),
 
-  syncSnapshotGroup: (groupId: string) =>
-    call(client.sync.snapshot.$get, client.sync.snapshot.$get({ query: { group_id: groupId } })),
+  syncSnapshotGroup: (groupId: string, signal?: AbortSignal) =>
+    call(client.sync.snapshot.$get, client.sync.snapshot.$get(
+      { query: { group_id: groupId } }, { init: { signal } },
+    )),
 
-  syncSnapshotExpense: (expenseId: string) =>
-    call(client.sync.snapshot.$get, client.sync.snapshot.$get({ query: { expense_id: expenseId } })),
+  syncSnapshotExpense: (expenseId: string, signal?: AbortSignal) =>
+    call(client.sync.snapshot.$get, client.sync.snapshot.$get(
+      { query: { expense_id: expenseId } }, { init: { signal } },
+    )),
 
-  syncPush: (ops: PushOpWire[]) => pushRequest({ ops }),
+  syncPush: (ops: PushOpWire[], signal?: AbortSignal) => pushRequest({ ops }, signal),
 
   adminUsers: (opts?: { q?: string; asOf?: string }) =>
     call(

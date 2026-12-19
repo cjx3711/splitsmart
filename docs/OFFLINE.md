@@ -674,13 +674,18 @@ below). Only `resetMirror` (an explicit, separate action) may empty it.
 
 A CONFIRMED 401 is a real logout: the server itself said this session is
 invalid (deleted account, revoked session, expired cookie), so
-`SyncProvider.forceLogout` signs the account out immediately, regardless of
+`SyncProvider.forceLogout` logs the account out locally, regardless of
 whether a cached profile or a nonempty outbox exists. This is safe specifically
 because logout never deletes anything - it only detaches the mirror from the
 React tree, same as the "Log out" button - so the queue and the rest of the
 mirror stay on disk and reattach untouched the next time this account signs
-in. What must never happen on a 401 is a WIPE (an explicit `resetMirror`
-call); logging out is fine. A non-401 failure on `/auth/me` (offline, a
+in. A redundant server logout request could invalidate a new session after
+the user logs in again, so auth failure only detaches the local account.
+In-flight requests belonging to the detached engine are cancelled. During
+a sync retry, the header shows progress and the previous error is kept out
+of the main banner until the retry finishes. What must never happen on a
+401 is a WIPE (an explicit `resetMirror` call); logging out is fine.
+A non-401 failure on `/auth/me` (offline, a
 timeout, a 5xx) is not "logged out" and stays `reconnecting`, working from the
 mirror.
 

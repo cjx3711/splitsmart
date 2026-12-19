@@ -24,7 +24,8 @@ const { migrate } = await import("../../db/migrate.ts");
 const { seed } = await import("../../db/seed.ts");
 const { app } = await import("../../server.ts");
 const { db } = await import("../../db/index.ts");
-const { createApiToken } = await import("../../auth/session.ts");
+const { createApiToken, createSession, SESSION_COOKIE } = await import("../../auth/session.ts");
+const { hashToken } = await import("../../auth/password.ts");
 const { ulid } = await import("../../domain/ulid.ts");
 const { serializeMetadata, splitwiseIdOf, parseMetadata } = await import("../../domain/metadata.ts");
 const { tokenFromVerifyUrl } = await import("../../email/signup.ts");
@@ -65,6 +66,64 @@ function authed(path: string, init: RequestInit = {}) {
     },
   });
 }
+
+describe("Browser sessions", () => {
+  test("new and existing sessions remain logged in with activity", async () => {
+    const day = 86_400_000;
+    const { token, expiresAt } = await createSession(userId);
+    assert.ok(expiresAt.getTime() >= Date.now() + 179 * day);
+    assert.ok(expiresAt.getTime() <= Date.now() + 180 * day);
+    const cookie = `${SESSION_COOKIE}=${token}`;
+    const sessionRow = () => db.selectFrom("sessions").select("expires_at")
+      .where("token_hash", "=", hashToken(token)).executeTakeFirstOrThrow();
+
+    // Simulate a still-valid session issued before rolling renewal was added.
+    await db.updateTable("sessions")
+      .set({ expires_at: new Date(Date.now() + day).toISOString() })
+      .where("token_hash", "=", hashToken(token)).execute();
+    const response = await app.request("/api/v1/sync/status", { headers: { Cookie: cookie } });
+    assert.equal(response.status, 200);
+    const renewed = new Date((await sessionRow()).expires_at);
+    assert.ok(renewed.getTime() >= Date.now() + 179 * day);
+    assert.ok(renewed.getTime() <= Date.now() + 180 * day);
+    assert.match(response.headers.get("set-cookie") ?? "", /HttpOnly/i);
+    assert.ok(response.headers.get("set-cookie")?.includes(renewed.toUTCString()));
+
+    const next = await app.request("/api/v1/sync/status", { headers: { Cookie: cookie } });
+    assert.equal(next.status, 200);
+    assert.equal(next.headers.get("set-cookie"), null, "fresh sessions do not renew on every sync");
+    assert.equal((await sessionRow()).expires_at, renewed.toISOString());
+
+    // Returning to the app renews even when the session was recently active.
+    const recentlyRenewed = new Date(Date.now() + 179.5 * day);
+    await db.updateTable("sessions")
+      .set({ expires_at: recentlyRenewed.toISOString() })
+      .where("token_hash", "=", hashToken(token)).execute();
+    const visit = await app.request("/api/v1/auth/me", { headers: { Cookie: cookie } });
+    assert.equal(visit.status, 200);
+    const visitExpiry = new Date((await sessionRow()).expires_at);
+    assert.ok(visitExpiry.getTime() > recentlyRenewed.getTime());
+    assert.ok(visit.headers.get("set-cookie")?.includes(visitExpiry.toUTCString()));
+
+    const logout = await app.request("/api/v1/auth/logout", {
+      method: "POST", headers: { Cookie: cookie },
+    });
+    assert.equal(logout.status, 200);
+    assert.equal((await app.request("/api/v1/auth/me", { headers: { Cookie: cookie } })).status, 401);
+  });
+
+  test("expired sessions cannot be renewed", async () => {
+    const { token } = await createSession(userId);
+    await db.updateTable("sessions")
+      .set({ expires_at: new Date(Date.now() - 1000).toISOString() })
+      .where("token_hash", "=", hashToken(token)).execute();
+    const response = await app.request("/api/v1/auth/me", {
+      headers: { Cookie: `${SESSION_COOKIE}=${token}` },
+    });
+    assert.equal(response.status, 401);
+    assert.equal(response.headers.get("set-cookie"), null);
+  });
+});
 
 describe("PATCH /api/v1/auth/me", () => {
   test("updates default_currency and returns the GET /me shape", async () => {

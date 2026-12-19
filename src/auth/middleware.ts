@@ -13,11 +13,12 @@
  * behaves like an anonymous request instead of a clear 401. See docs/GUEST.md.
  */
 import type { Context, MiddlewareHandler } from "hono";
-import { getCookie } from "hono/cookie";
+import { getCookie, setCookie } from "hono/cookie";
 import {
   SESSION_COOKIE,
   resolveSession,
   resolveApiToken,
+  sessionCookieOptions,
   type AuthenticatedUser,
 } from "./session.ts";
 import { isLinkToken } from "../domain/access-links.ts";
@@ -52,8 +53,14 @@ async function identify(c: Context): Promise<Identity> {
 
   const cookie = getCookie(c, SESSION_COOKIE);
   if (cookie) {
-    const user = await resolveSession(cookie);
-    if (user) return { kind: "user", user };
+    const openingApp = c.req.method === "GET" && c.req.path === "/api/v1/auth/me";
+    const session = await resolveSession(cookie, openingApp);
+    if (session) {
+      if (session.renewed) {
+        setCookie(c, SESSION_COOKIE, cookie, sessionCookieOptions(session.expiresAt));
+      }
+      return { kind: "user", user: session.user };
+    }
   }
 
   return { kind: "none" };

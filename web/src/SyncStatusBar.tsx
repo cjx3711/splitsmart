@@ -97,7 +97,8 @@ export function SyncStatusBar() {
   const unresolved = status.conflicts + status.rejected;
   const offline = !status.online;
   const waiting = status.online && status.pending > 0;
-  const failed = status.online && Boolean(status.lastError);
+  // A retry can already be succeeding, including after logging back in.
+  const failed = status.online && !status.syncing && Boolean(status.lastError);
 
   if (unresolved === 0 && !offline && !waiting && !failed && !reconnecting) return null;
 
@@ -126,8 +127,8 @@ export function SyncStatusBar() {
 
         {unresolved === 0 && !offline && !reconnecting && waiting && (
           <span>
-            {count(status.pending, "change")} not saved yet
-            {status.lastError ? `: ${status.lastError}` : "."}
+            {count(status.pending, "change")} not synced yet
+            {failed ? `: ${status.lastError}` : "."}
           </span>
         )}
         {unresolved === 0 && !offline && !reconnecting && !waiting && failed && (

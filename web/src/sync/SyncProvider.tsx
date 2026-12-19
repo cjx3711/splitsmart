@@ -61,6 +61,7 @@ interface SyncContextValue {
   engine: SyncEngine | null;
   status: SyncStatus | null;
   syncNow: () => void;
+  logout: () => Promise<void>;
   /** Empty the mirror and bootstrap again. After a server-side ledger wipe. */
   resetMirror: () => Promise<void>;
 }
@@ -74,6 +75,7 @@ const SyncContext = createContext<SyncContextValue>({
   engine: null,
   status: null,
   syncNow: () => {},
+  logout: async () => {},
   resetMirror: async () => {},
 });
 
@@ -95,6 +97,8 @@ export function SyncProvider({ children }: { children: ReactNode }) {
 
   const engineRef = useRef<SyncEngine | null>(null);
   const stopRef = useRef<(() => void) | null>(null);
+  const authGeneration = useRef(0);
+  const bootAuth = useRef<AbortController | null>(null);
 
   /**
    * Detaches the mirror and the loop from whatever account they were on, but
@@ -114,17 +118,32 @@ export function SyncProvider({ children }: { children: ReactNode }) {
   /**
    * The server confirmed this session is invalid (401), so it is really over -
    * unlike a dropped connection, there is nothing to reconnect to. Ends the
-   * session exactly like the "Log out" button: best-effort tells the server,
-   * clears who is signed in, and detaches. The mirror stays on disk, so
+   * local session and detaches the mirror. Sending an additional logout
+   * request could revoke a newly established session if the user logs in
+   * again while the old request is still running. The mirror stays on disk, so
    * logging back in (even to the same account, moments later) picks up right
    * where it left off, queued writes included.
    */
   const forceLogout = useCallback(() => {
-    void api.logout().catch(() => {});
+    authGeneration.current++;
+    bootAuth.current?.abort();
     setUserState(null);
+    setLoading(false);
     setReconnecting(false);
     detach();
   }, [detach]);
+
+  const logout = useCallback(async () => {
+    // Stop the old sync before invalidating its session. Keep the login form
+    // out of reach until the logout response has finished clearing the cookie.
+    authGeneration.current++;
+    bootAuth.current?.abort();
+    stopRef.current?.();
+    stopRef.current = null;
+    engineRef.current = null;
+    await api.logout().catch(() => {});
+    forceLogout();
+  }, [forceLogout]);
 
   /**
    * Attaches the mirror and the loop to one account.
@@ -144,7 +163,9 @@ export function SyncProvider({ children }: { children: ReactNode }) {
 
       const local = openLocalDb(userId);
       const engine = new SyncEngine(local, userId);
-      engine.onAuthInvalid = forceLogout;
+      engine.onAuthInvalid = () => {
+        if (engineRef.current === engine) forceLogout();
+      };
       engineRef.current = engine;
 
       // status() is several Dexie reads. A fast cycle announces many times, and
@@ -154,7 +175,7 @@ export function SyncProvider({ children }: { children: ReactNode }) {
       const refresh = () => {
         const mine = ++statusGen;
         void engine.status().then((next) => {
-          if (mine === statusGen) setStatus(next);
+          if (mine === statusGen && engineRef.current === engine) setStatus(next);
         });
       };
       const unsubscribe = engine.onChange(refresh);
@@ -175,7 +196,10 @@ export function SyncProvider({ children }: { children: ReactNode }) {
 
   const setUser = useCallback(
     (next: ApiUser | null) => {
+      authGeneration.current++;
+      bootAuth.current?.abort();
       setUserState(next);
+      setLoading(false);
       setReconnecting(false);
 
       if (!next) {
@@ -205,6 +229,10 @@ export function SyncProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let live = true;
+    const generation = authGeneration.current;
+    const current = () => live && generation === authGeneration.current;
+    const controller = new AbortController();
+    bootAuth.current = controller;
 
     void (async () => {
       // --- step 1 and 2: render from the mirror, with no network ------------
@@ -214,16 +242,17 @@ export function SyncProvider({ children }: { children: ReactNode }) {
       if (cachedId) {
         const local = attach(cachedId);
         cached = await localProfile(local);
-        if (live && cached) {
+        if (current() && cached) {
           setUserState(cached);
           setLoading(false);
         }
       }
 
       // --- step 3: revalidate ----------------------------------------------
+      if (!current()) return;
       try {
-        const { user: fresh } = await api.me();
-        if (!live) return;
+        const { user: fresh } = await api.me(controller.signal);
+        if (!current()) return;
 
         setUserState(fresh);
         setReconnecting(false);
@@ -246,7 +275,7 @@ export function SyncProvider({ children }: { children: ReactNode }) {
           deletedAt: null,
         });
       } catch (err) {
-        if (!live) return;
+        if (!current()) return;
 
         // A confirmed 401 is the server itself saying this session is over -
         // the account may have been deleted, the session revoked, or the
@@ -266,17 +295,20 @@ export function SyncProvider({ children }: { children: ReactNode }) {
           setUserState(null);
         }
       } finally {
-        if (live) setLoading(false);
+        if (current()) setLoading(false);
       }
     })();
 
     return () => {
       live = false;
+      controller.abort();
+      // StrictMode can run the boot effect again after cleanup. A stopped
+      // engine must never be reused by the next boot.
+      stopRef.current?.();
+      stopRef.current = null;
+      engineRef.current = null;
     };
   }, [attach, forceLogout]);
-
-  // Detach on unmount, so a hot reload does not leave a second loop running.
-  useEffect(() => () => stopRef.current?.(), []);
 
   const syncNow = useCallback(() => void engineRef.current?.sync(), []);
   const resetMirror = useCallback(async () => {
@@ -320,6 +352,7 @@ export function SyncProvider({ children }: { children: ReactNode }) {
         engine: engineRef.current,
         status,
         syncNow,
+        logout,
         resetMirror,
       }}
     >

@@ -41,8 +41,7 @@ export function DeleteAccountButton() {
     }
 
     // Past this line the server has already committed. The session cookie is
-    // gone; logging out is just so this browser drops its copy.
-    void api.logout().catch(() => {});
+    // gone. Detach the local session and keep the mirror on disk.
     setUser(null);
     navigate("/login");
   }

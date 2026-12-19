@@ -14,6 +14,14 @@ type Entry = {
 
 const ENTRIES: Entry[] = [
   {
+    version: "0.2.8",
+    date: "19 December 2026",
+    items: [
+      "Stay logged in for 180 days of inactivity, with automatic renewal when you open or use SplitSmart.",
+      "Sync retries no longer display stale errors after you log in again. Unsynced changes stay on your device until they can sync.",
+    ],
+  },
+  {
     version: "0.2.7",
     date: "30 November 2026",
     items: [

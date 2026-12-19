@@ -25,11 +25,12 @@ import { CategoryKeywordSettings } from "../CategoryKeywordSettings.tsx";
  */
 export function Settings() {
   const { user, setUser } = useAuth();
-  const { db, syncNow } = useSync();
+  const { db, syncNow, logout } = useSync();
   const navigate = useNavigate();
   const [error, setError] = useState<string | null>(null);
   const [identity, setIdentity] = useState<IdentityDraft | null>(null);
   const [identityBusy, setIdentityBusy] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
 
   useEffect(() => {
     if (user) setIdentity(draftFromPerson(user));
@@ -199,13 +200,14 @@ export function Settings() {
       <button
         className="secondary"
         style={{ width: "auto" }}
-        onClick={() => {
-          void api.logout().catch(() => {});
-          setUser(null);
+        disabled={loggingOut}
+        onClick={async () => {
+          setLoggingOut(true);
+          await logout();
           navigate("/login");
         }}
       >
-        Log out
+        {loggingOut ? "Logging out…" : "Log out"}
       </button>
 
       <section className="danger-zone">

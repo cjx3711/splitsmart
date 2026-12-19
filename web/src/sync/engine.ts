@@ -141,6 +141,7 @@ export class SyncEngine {
    */
   private resetting = false;
   private listeners = new Set<() => void>();
+  private readonly lifetime = new AbortController();
 
   /**
    * Set by SyncProvider. Fired when a cycle's own request comes back a
@@ -210,6 +211,7 @@ export class SyncEngine {
    * how the chip sat on "Syncing…" for minutes after both cursors already matched.
    */
   sync(opts?: { queueIfBusy?: boolean }): Promise<void> {
+    if (this.lifetime.signal.aborted) return Promise.resolve();
     if (this.resetting) {
       this.queued = true;
       return this.inFlight ?? Promise.resolve();
@@ -221,12 +223,16 @@ export class SyncEngine {
 
     const cycle = this.run()
       .catch(async (err: unknown) => {
+        if (this.lifetime.signal.aborted) return;
+        if (err instanceof ApiError && err.status === 401 && this.onAuthInvalid) {
+          this.onAuthInvalid();
+          return;
+        }
         try {
           await setMeta(this.db, "lastError", describeError(err));
         } catch {
           // resetMirror closed this Dexie mid-cycle. The replacement is empty.
         }
-        if (err instanceof ApiError && err.status === 401) this.onAuthInvalid?.();
       })
       .finally(() => {
         if (this.inFlight === cycle) this.inFlight = null;
@@ -340,7 +346,7 @@ export class SyncEngine {
    */
   private async bootstrap(repairExisting = false): Promise<void> {
     let cursor: string | null = null;
-    let page = await api.syncBootstrap(cursor);
+    let page = await api.syncBootstrap(cursor, this.lifetime.signal);
     const firstSeq = page.seq;
     for (;;) {
       if (page.nextCursor !== null && (typeof page.nextCursor !== "string" || page.nextCursor <= (cursor ?? ""))) {
@@ -350,7 +356,7 @@ export class SyncEngine {
       this.announce();
       cursor = page.nextCursor;
       if (cursor === null) break;
-      page = await api.syncBootstrap(cursor);
+      page = await api.syncBootstrap(cursor, this.lifetime.signal);
     }
 
     await this.db.transaction("rw", this.db.meta, async () => {
@@ -370,7 +376,7 @@ export class SyncEngine {
     if ((await getMeta(this.db, "groupShape")) === GROUP_SHAPE) return;
 
     try {
-      const { groups } = await api.listGroups();
+      const { groups } = await api.listGroups(this.lifetime.signal);
       const existing = new Map((await this.db.groups.toArray()).map((g) => [g.id, g]));
       await putGroups(
         this.db,
@@ -403,7 +409,7 @@ export class SyncEngine {
   private async pullAll(): Promise<void> {
     for (let page = 0; page < MAX_PAGES; page++) {
       const since = (await getMeta(this.db, "cursor")) ?? 0;
-      const response = await api.syncPull(since);
+      const response = await api.syncPull(since, undefined, this.lifetime.signal);
       if (typeof response.head === "number") this.cloudSeq = response.head;
       const rest = response.more ? response.remaining : 0;
       this.remaining = rest + response.catchUp.length;
@@ -421,8 +427,8 @@ export class SyncEngine {
       for (const [i, target] of response.catchUp.entries()) {
         const snapshot =
           target.entity === "group"
-            ? await api.syncSnapshotGroup(target.id)
-            : await api.syncSnapshotExpense(target.id);
+            ? await api.syncSnapshotGroup(target.id, this.lifetime.signal)
+            : await api.syncSnapshotExpense(target.id, this.lifetime.signal);
 
         await putGroups(this.db, snapshot.groups ?? []);
         await putGroupMembers(this.db, snapshot.members ?? []);
@@ -585,7 +591,7 @@ export class SyncEngine {
 
     for (let i = 0; i < queued.length; i += PUSH_BATCH) {
       const batch = queued.slice(i, i + PUSH_BATCH);
-      const { results } = await api.syncPush(batch.map(toWireOp));
+      const { results } = await api.syncPush(batch.map(toWireOp), this.lifetime.signal);
 
       const bySeq = new Map(batch.map((op) => [op.id, op]));
       for (const result of results) {
@@ -1000,14 +1006,20 @@ export class SyncEngine {
     };
 
     window.addEventListener("online", kick);
-    window.addEventListener("offline", () => this.announce());
+    const onOffline = () => this.announce();
+    window.addEventListener("offline", onOffline);
     document.addEventListener("visibilitychange", onVisible);
     const timer = window.setInterval(kick, SYNC_INTERVAL_MS);
 
     kick();
 
     return () => {
+      // Requests and queued retries from this engine must end before a new
+      // account can supply a different browser session.
+      this.lifetime.abort();
+      this.queued = false;
       window.removeEventListener("online", kick);
+      window.removeEventListener("offline", onOffline);
       document.removeEventListener("visibilitychange", onVisible);
       window.clearInterval(timer);
     };
@@ -1080,14 +1092,11 @@ async function markExpenseDeleted(
 /**
  * A failure, as the offline indicator should word it.
  *
- * This text is transient for a 401: `onAuthInvalid` (set by SyncProvider) logs
- * the account out in the same tick, which unmounts this status bar via
- * `Protected`. It stays worded as a status rather than an alert because the
- * catch above only ever stores it, never throws it further.
+ * Auth failures are handled by SyncProvider before reaching this formatter.
  */
 function describeError(err: unknown): string {
   if (err instanceof ApiError) {
-    if (err.status === 401) return "Signed out on the server.";
+    if (err.status === 401) return "Log in again to sync.";
     return err.message;
   }
   if (err instanceof TypeError) return "No connection.";

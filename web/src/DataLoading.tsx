@@ -4,7 +4,9 @@ import { useSync } from "./sync/SyncProvider.tsx";
 /** A failed sync needs an actionable state, not an indefinite loading animation. */
 export function DataLoading({ kind = "page" }: { kind?: SkeletonKind }) {
   const { status, syncNow } = useSync();
-  if (!status?.lastError && status?.online !== false) return <Skeleton kind={kind} />;
+  if (status?.online !== false && (status?.syncing || !status?.lastError)) {
+    return <Skeleton kind={kind} />;
+  }
 
   return (
     <div className="card stack" role="alert">

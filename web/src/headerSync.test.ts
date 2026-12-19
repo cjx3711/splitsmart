@@ -136,6 +136,8 @@ test("failed reads with no queued writes never claim to be synced", () => {
 test("initial loading and retrying failed syncs cannot appear as Synced", () => {
   assert.equal(view({ bootstrapped: false }).label, "Waiting to load");
   assert.equal(view({ bootstrapped: false, syncing: true, phase: "idle" }).kind, "syncing");
-  assert.equal(view({ lastError: "Server unavailable", syncing: true, phase: "pull" }).label, "Retrying…");
+  const retrying = view({ lastError: "Server unavailable", syncing: true, phase: "pull" });
+  assert.equal(retrying.label, "Retrying…");
+  assert.equal(retrying.detail, "Last synced 5 minutes ago.");
   assert.equal(view({ bootstrapped: true, lastError: null }).label, "Synced");
 });

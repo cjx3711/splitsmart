@@ -38,7 +38,7 @@ export function headerSyncView(
 ): HeaderSyncView {
   const unresolved = status.conflicts + status.rejected;
   const detail =
-    status.lastError && unresolved === 0 && status.online && !reconnecting
+    status.lastError && unresolved === 0 && status.online && !reconnecting && !status.syncing
       ? status.lastError
       : lastSynced(status.lastSyncedAt, now);
 
