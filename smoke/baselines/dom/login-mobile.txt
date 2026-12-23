@@ -15,7 +15,7 @@
   - link "Forgot password?":
     - /url: /app/reset
   - button "Create an account"
-  - paragraph: Sent a guest link? Open that link instead; it needs no account.
+  - paragraph: Have a guest link? Open it to use SplitSmart without an account.
 - contentinfo:
   - text: Created out of spite by cjx3711.
   - link "About":

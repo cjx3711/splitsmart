@@ -15,7 +15,7 @@
 - main:
   - paragraph: Open source / Self-hostable
   - heading "Keep track of who paid for dinner." [level=1]
-  - paragraph: SplitSmart is a Splitwise replacement you can run yourself, or use here if you're willing to trust a random person on the internet with who paid for dinner. Groups, friends, one-off bills, 100+ currencies, and it still works on a plane with no signal. You don't need an account to settle a single trip. Someone can just send you a link.
+  - paragraph: SplitSmart is a Splitwise replacement you can run yourself, or use here if you're willing to trust a random person on the internet with who paid for dinner. Groups, friends, one-off expenses, 100+ currencies, and it still works on a plane with no signal. You don't need an account to settle a single trip. Someone can just send you a link.
   - link "Create an account":
     - /url: /app/login?register
   - link "Log in":
@@ -54,18 +54,18 @@
       - tab "A trip"
       - tab "Suggested payments"
       - tab "Friends"
-      - tab "Adding a bill"
-      - tab "A bill"
+      - tab "Adding an expense"
+      - tab "An expense"
       - tab "Every expense"
-      - tab "Opened from a link"
+      - tab "Using a guest link"
   - region "What's in it":
     - heading "What's in it" [level=2]
-    - paragraph: The same jobs Splitwise does, minus the upsell that shows up while you're adding a bill. Plus a whole bunch of small fixes to things that have irritated me for years.
+    - paragraph: The same jobs Splitwise does, minus the upsell that shows up while you're adding an expense. Plus a whole bunch of small fixes to things that have irritated me for years.
     - heading "Same as Splitwise" [level=3]
     - list:
       - listitem: Groups, friends, and one-off expenses
       - listitem: "Six split types: equal, exact, percent, shares, adjustment, itemised"
-      - listitem: Settle up, with suggested transfers if the group wants to simplify
+      - listitem: Settle up, with suggested payments if the group wants to simplify
       - listitem: An activity feed for the groups and expenses you're on
       - listitem: Offline support
       - listitem: 100+ currencies
@@ -103,8 +103,8 @@
           - rowheader "Push notifications"
           - cell "Yes"
           - cell "None"
-        - row "Email when someone adds a bill Yes They can tell you. Or you can look.":
-          - rowheader "Email when someone adds a bill"
+        - row "Email when someone adds an expense Yes They can tell you. Or you can look.":
+          - rowheader "Email when someone adds an expense"
           - cell "Yes"
           - cell "They can tell you. Or you can look."
         - row "Monthly email reports Yes Nope":
@@ -156,7 +156,7 @@
     - link "API docs":
       - /url: /docs
     - text: . If you just want to split a bill,
-    - link "make an account":
+    - link "create an account":
       - /url: /app/login?register
     - text: or wait for someone to send you a group link.
 - contentinfo:

@@ -31,7 +31,7 @@ export function ClaimBanner() {
   return (
     <div className="banner guest-banner">
       <span>
-        You are using this as <strong>{displayName(session.actingAs)}</strong>, with a link
+        You are using a guest link as <strong>{displayName(session.actingAs)}</strong>
         {session.issuedBy && (
           <>
             {" "}
@@ -39,11 +39,11 @@ export function ClaimBanner() {
           </>
         )}
         {session.expiresAt && <> that expires {session.expiresAt.slice(0, 10)}</>}. Create an
-        account to keep it: everything you have already split stays yours.
+        account to keep this history.
       </span>
       <span className="banner-actions">
         <a href={target} className="mkt-btn mkt-btn-sm">
-          Make it mine
+          Claim your history
         </a>
         <button className="link" onClick={() => setDismissed(true)}>
           Not now

@@ -114,7 +114,7 @@ const DEFS: ScreenDef[] = [
     id: "login",
     auth: { kind: "none" },
     path: "/app",
-    waitForText: "Sent a guest link?",
+    waitForText: "Have a guest link?",
   },
   {
     id: "login-reset",
@@ -178,7 +178,7 @@ const DEFS: ScreenDef[] = [
     id: "expense-rent",
     auth: { kind: "user" },
     path: "/app/groups",
-    click: ["Apartment 4B", { text: "Rent", near: "first bill" }],
+    click: ["Apartment 4B", { text: "Rent", near: "first expense" }],
     waitForText: "will be created soon",
   },
   {
@@ -187,8 +187,8 @@ const DEFS: ScreenDef[] = [
     path: "/app/groups",
     click: [
       "Apartment 4B",
-      { text: "Rent", near: "first bill" },
-      "View all bills in this series",
+      { text: "Rent", near: "first expense" },
+      "View series",
     ],
     waitForText: "Monthly series",
   },
@@ -198,7 +198,7 @@ const DEFS: ScreenDef[] = [
     path: "/app/groups",
     click: [
       "Apartment 4B",
-      { text: "Rent", near: "first bill" },
+      { text: "Rent", near: "first expense" },
       "Stop repeating",
     ],
     waitForText: "Stop repeating this series?",
@@ -273,7 +273,7 @@ const DEFS: ScreenDef[] = [
     auth: { kind: "none" },
     session: "claim-success",
     path: "/",
-    waitForText: "Link claimed",
+    waitForText: "History claimed",
   },
 ];
 

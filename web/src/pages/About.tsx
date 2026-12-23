@@ -73,7 +73,7 @@ export function About() {
         </li>
         <li>
           Anyone holding a guest link can read and edit the expenses it covers,
-          as whichever placeholder person it acts as.
+          as the person the link represents.
         </li>
       </ul>
     </article>

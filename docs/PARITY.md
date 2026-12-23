@@ -22,7 +22,7 @@ This document is the how. Remaining product gaps are listed under Status in the 
 
 ## What was already true when this was written
 
-The ledger, six split types, friends, groups, members, settle-up, activity,
+The ledger, six split types, friends, groups, members, payments, activity,
 guest links, and an in-app import of people → groups → expenses all existed.
 
 The `comments` table existed - ULID PK, `metadata.splitwise_id` unique index,

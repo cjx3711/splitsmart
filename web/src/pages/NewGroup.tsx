@@ -81,8 +81,9 @@ export function NewGroup() {
           <span className="label-with-help">
             <label htmlFor="groupCurrency">Default currency</label>
             <HelpTip label="About the group's default currency">
-              What an expense in this group starts in. Starts from your preferred currency, and any
-              bill can still be entered in another one. Changeable later in Options.
+              The currency selected when you add an expense in this group. It starts as your
+              default currency. You can choose another currency on any expense or change
+              the group's default in Options.
             </HelpTip>
           </span>
           <CurrencySelect id="groupCurrency" value={currency} onChange={setCurrency} />
@@ -97,9 +98,9 @@ export function NewGroup() {
             <span className="with-help">
               Simplify debts
               <HelpTip label="About simplify debts">
-                When on, friend totals and settle-up for this group collapse cycles through other
+                When on, friend totals and suggested payments for this group collapse cycles through other
                 people, the same way Splitwise does: you may be asked to pay someone you did not
-                share a bill with. When off, both show one payment per recorded debt. Each bill
+                share an expense with. When off, both show one payment per recorded debt. Each expense
                 still shows who paid, and your net never changes either way. You can change this
                 later in group options.
               </HelpTip>

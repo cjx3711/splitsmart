@@ -87,7 +87,7 @@ export function FriendTransferDialog({ friend, onClose }: { friend: Friend; onCl
           </select>
         </label>
         <p className="muted" style={{ margin: 0 }}>{mode === "merge"
-          ? "All expenses and group memberships move to the selected person. The original friend is removed and their guest links are revoked. The selected person's name and profile stay the same."
+          ? "All expenses and group memberships move to the selected person. The original friend is removed and their guest links are turned off. The selected person's name and profile stay the same."
           : "The original friend and their group memberships stay. Only their expense shares move to the selected person."}</p>
         {friend.is_ghost !== 1 && <p className="muted" style={{ margin: 0 }}>This person has their own account, so they can only have expenses transferred.</p>}
         {mode === "transfer" && <label>Expenses to transfer
@@ -97,7 +97,7 @@ export function FriendTransferDialog({ friend, onClose }: { friend: Friend; onCl
             {groups.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
           </select>
         </label>}
-        <p className="error" style={{ margin: 0 }}>This is destructive and cannot be undone. Paid and owed shares are combined when both people appear on a bill. Original split rules become exact amounts. Payments, recurring expenses, and deleted expense history are included.</p>
+        <p className="error" style={{ margin: 0 }}>This is destructive and cannot be undone. Paid and owed shares are combined when both people appear on an expense. Original split rules become exact amounts. Payments, recurring expenses, and deleted expense history are included.</p>
         {mode === "transfer" && <p className="muted" style={{ margin: 0 }}>Only history you can access is transferred. The selected person will be added to affected groups if needed, giving them access to those groups.</p>}
         <button type="submit" disabled={busy || !targetId}>{busy ? "Reviewing…" : "Review changes"}</button>
       </form>
@@ -108,7 +108,7 @@ export function FriendTransferDialog({ friend, onClose }: { friend: Friend; onCl
       {preview && <>
         <p style={{ margin: 0 }}><strong>{displayName(preview.source)} → {displayName(preview.target)}</strong></p>
         <p style={{ margin: 0 }}>{preview.expenseCount} {preview.expenseCount === 1 ? "expense" : "expenses"} in {scopeName}, including {preview.deletedCount} deleted. Shares will be combined on {preview.overlappingCount} {preview.overlappingCount === 1 ? "expense" : "expenses"} where both people appear.</p>
-        <p style={{ margin: 0 }}>{mode === "merge" ? `${displayName(preview.source)} will be removed and their guest links revoked.` : `${displayName(preview.source)} will remain in your friends.`}</p>
+        <p style={{ margin: 0 }}>{mode === "merge" ? `${displayName(preview.source)} will be removed and their guest links turned off.` : `${displayName(preview.source)} will remain in your friends.`}</p>
         {preview.groupsToJoin.length > 0 && <p style={{ margin: 0 }}>The selected person will join: {preview.groupsToJoin.map((g) => g.name).join(", ")}. They will have access to these groups.</p>}
         <p className="error" style={{ margin: 0 }}>This is destructive and cannot be undone.</p>
       </>}

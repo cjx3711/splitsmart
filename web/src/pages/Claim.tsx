@@ -118,7 +118,7 @@ export function Claim() {
 
     return (
       <div className="auth stack">
-        <h1>Link claimed</h1>
+        <h1>History claimed</h1>
         <p className="muted">
           That person is you now. Everything they were part of is on this
           account, and the guest link that acted as them has stopped working.
@@ -244,7 +244,7 @@ export function Claim() {
                 ? "Working…"
                 : preview.overlappingCount > 0
                   ? "Combine and claim"
-                  : "Claim"}
+                  : "Claim your history"}
             </button>
           </div>
         </div>
@@ -328,7 +328,7 @@ function SignInFirst({ linkToken, person }: { linkToken: string; person: string 
 
   return (
     <div className="auth stack">
-      <h1>Make it yours</h1>
+      <h1>Claim your history</h1>
       <p className="muted">
         Create an account and you will come straight back here to finish. The
         person you have been using becomes you; nothing you have split moves.

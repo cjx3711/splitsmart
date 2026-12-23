@@ -28,27 +28,27 @@ const SHOTS: { file: string; caption: string; alt: string }[] = [
   {
     file: "friends.png",
     caption: "Friends",
-    alt: "Friends list with per-currency balances and who has not joined yet.",
+    alt: "Friends list with per-currency balances and No account badges.",
   },
   {
     file: "add-expense-dialog.png",
-    caption: "Adding a bill",
-    alt: "Add Expense dialog with a CSV bulk add shortcut, description and amount above four split choices, followed by Today, day-step, and date-picker controls.",
+    caption: "Adding an expense",
+    alt: "New expense dialog with a CSV bulk add shortcut, description and amount above four split choices, followed by Today, day-step, and date-picker controls.",
   },
   {
     file: "expense-detail.png",
-    caption: "A bill",
+    caption: "An expense",
     alt: "Trader Joe's run expense: total, who paid, who owes, and a comment thread.",
   },
   {
     file: "all-expenses.png",
     caption: "Every expense",
-    alt: "All expenses list with search, group and category filters, and a mix of JPY and USD bills.",
+    alt: "All expenses list with search, group and category filters, and a mix of JPY and USD expenses.",
   },
   {
     file: "guest-group.png",
-    caption: "Opened from a link",
-    alt: "Guest view of Weekend in Tokyo. No account; a banner offers to claim the history later.",
+    caption: "Using a guest link",
+    alt: "Guest view of Weekend in Tokyo with a Claim your history button.",
   },
 ];
 

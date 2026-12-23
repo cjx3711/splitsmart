@@ -89,11 +89,11 @@ export function Friends() {
               title={displayName(friend)}
               subtitle={
                 <span className="muted">
-                  {friend.email ?? "No email"}
+                  {friend.email}
                   {friend.is_ghost === 1 && (
                     <>
                       {" "}
-                      <span className="tag muted">guest</span>
+                      <span className="tag muted">No account</span>
                     </>
                   )}
                 </span>

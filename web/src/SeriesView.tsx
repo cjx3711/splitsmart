@@ -55,22 +55,19 @@ export function SeriesView({
         <div>
           <h1>{title}</h1>
           <p className="muted" style={{ margin: 0 }}>
-            {interval ? `${repeatLabel(interval)} series` : "Repeating series"}{" "}
+            {interval ? `${repeatLabel(interval)} series` : "Recurring series"}{" "}
             <HelpTip label="About this series">
               {stoppedReason === "deleted" ? (
-                <>
-                  The first bill was deleted, so no more will be created. The bills already made
-                  stay.
-                </>
+                <>The first expense was deleted, so the series stopped. Existing expenses stay.</>
               ) : stoppedReason === "ended" ? (
                 <>
-                  No more bills will be created. The ones already made stay. Resume starts from
-                  today - months that were missed will not be created.
+                  No more expenses will be created. Existing expenses stay. Resuming starts a new
+                  schedule from today.
                 </>
               ) : (
                 <>
-                  Each bill is its own expense. Deleting a later one does not stop the series.
-                  Deleting the first bill stops new bills; the ones already made stay.
+                  Deleting the first expense stops the series. Deleting a later expense leaves
+                  the schedule in place.
                 </>
               )}
             </HelpTip>
@@ -81,13 +78,13 @@ export function SeriesView({
 
       {stoppedReason ? <div className="notice">This series has stopped.</div> : null}
 
-      <h2>Bills</h2>
+      <h2>Expenses</h2>
       <ExpenseList
         expenses={bills}
         currentUserId={currentUserId}
         nameOf={nameOf}
         personLinks={personLinks}
-        empty="No bills in this series."
+        empty="No expenses in this series."
         after={
           showUpcoming ? (
             <div className="list-item">

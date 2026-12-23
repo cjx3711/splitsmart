@@ -268,7 +268,7 @@ export function GroupDetail() {
                     title={nameOf(entry.userId)}
                     subtitle={
                       members.find((m) => m.id === entry.userId)?.is_ghost === 1 ? (
-                        <span className="tag muted">guest</span>
+                        <span className="tag muted">No account</span>
                       ) : undefined
                     }
                   >
@@ -333,7 +333,7 @@ export function GroupDetail() {
         slots={linkSlots}
         intro={
           isOwner
-            ? "Guest links expire after 3 months. Anyone holding one can see and edit this group's expenses, so share them carefully. Turn one off or replace it anytime - if a link is compromised, revoke it and create a new one."
+            ? "Guest links expire after 3 months. Anyone holding one can see and edit this group's expenses, so share them carefully. You can turn off or replace a guest link at any time."
             : "Only the group owner can create or turn off guest links."
         }
       />

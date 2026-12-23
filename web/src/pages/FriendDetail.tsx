@@ -291,11 +291,11 @@ export function FriendDetail() {
               {friend.nickname?.trim() && friend.nickname.trim() !== friend.name
                 ? `${friend.name} · `
                 : ""}
-              {friend.email ?? "No email"}
+              {friend.email}
               {friend.is_ghost === 1 && (
                 <>
                   {" "}
-                  <span className="tag muted">guest</span>
+                  <span className="tag muted">No account</span>
                 </>
               )}
             </p>
@@ -307,7 +307,7 @@ export function FriendDetail() {
             <button className="secondary" onClick={() => setOpenDialog("transfer")}>Merge / transfer</button>
           </OnlineOnly>
           {friend.is_ghost === 1 && (
-            <OnlineOnly what="Editing a placeholder">
+            <OnlineOnly what="Editing a placeholder person">
               <button className="secondary" onClick={() => setOpenDialog("identity")}>
                 Edit
               </button>
@@ -498,7 +498,7 @@ export function FriendDetail() {
                 Between you
                 <HelpTip label="About this balance">
                   In a group with simplify debts on, cycles through other people are collapsed, the same
-                  way Splitwise does. Each bill still shows who paid.
+                  way Splitwise does. Each expense still shows who paid.
                 </HelpTip>
               </span>
             </span>
@@ -684,7 +684,7 @@ export function FriendDetail() {
                     note: "They can create an account and claim this history.",
                   },
                 ]}
-                intro="Share this link so they can view your shared expenses. Links expire after 3 months. If one is compromised, turn it off and create a new one."
+                intro="Share this guest link so they can view and edit your shared expenses. Links expire after 3 months. If one is compromised, turn it off and create a new one."
                 revision={linkRevision}
                 extra={
                   <div className="link-slot">

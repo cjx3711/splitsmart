@@ -14,7 +14,7 @@
   - heading "Usage About the usage panel" [level=1]:
     - text: Usage
     - button "About the usage panel": "?"
-  - searchbox "Search users"
+  - searchbox "Search accounts"
   - text: As of
   - textbox "As of date": <DATE>
   - strong: Nur Aisyah

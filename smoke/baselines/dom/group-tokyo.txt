@@ -111,7 +111,7 @@
       - /url: /app/friends/<ULID>
     - link "Ah Beng owes 3600JPY":
       - /url: /app/friends/<ULID>
-    - link "Hana guest owes 3600JPY":
+    - link "Hana No account owes 3600JPY":
       - /url: /app/friends/<ULID>
     - paragraph:
       - text: "* Converted to USD, your default currency, using"
@@ -132,7 +132,7 @@
     - text: paid borrowed 2400JPY 9600JPY
   - link "Ramen at Ichiran <DATE> · Dining out · You paid · 2 comments lent 3600JPY 4800JPY"
   - heading "Guest links" [level=2]
-  - paragraph: Guest links expire after 3 months. Anyone holding one can see and edit this group's expenses, so share them carefully. Turn one off or replace it anytime - if a link is compromised, revoke it and create a new one.
+  - paragraph: Guest links expire after 3 months. Anyone holding one can see and edit this group's expenses, so share them carefully. You can turn off or replace a guest link at any time.
   - strong:
     - text: Anyone with the link
     - button "About Anyone with the link": "?"

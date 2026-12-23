@@ -98,7 +98,7 @@ export function GuestSeries() {
   }, [load]);
 
   if (error) return <p className="error">{error}</p>;
-  if (missing) return <p className="empty">This expense is not part of a repeating series.</p>;
+  if (missing) return <p className="empty">This expense is not part of a recurring series.</p>;
   if (!view) return <Skeleton kind="series" />;
 
   const nameOf = (userId: string) => {

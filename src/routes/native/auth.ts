@@ -441,7 +441,7 @@ export const authRoutes = new Hono<AppEnv>()
   const auth = c.get("user");
 
   if (auth.isGhost) {
-    return c.json({ error: "Guest accounts have no email address to verify." }, 400);
+    return c.json({ error: "You need a SplitSmart account to confirm an email address." }, 400);
   }
 
   const result = await issueVerificationToken(auth.id);

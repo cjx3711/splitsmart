@@ -12,7 +12,7 @@ of a spreadsheet, not a bank.
 </p>
 <p align="center">
   <a href="SCREENSHOTS.md"><img src="web/src/assets/gallery/group-tokyo.png" alt="Weekend in Tokyo" width="360"></a>
-  <a href="SCREENSHOTS.md"><img src="web/src/assets/gallery/add-expense-dialog.png" alt="Adding a bill" width="360"></a>
+  <a href="SCREENSHOTS.md"><img src="web/src/assets/gallery/add-expense-dialog.png" alt="Adding an expense" width="360"></a>
 </p>
 
 <p align="center"><a href="SCREENSHOTS.md">More screenshots</a> — groups, friends, a guest link, desktop and phone.</p>
@@ -66,9 +66,9 @@ yarn seed:demo                  # defaults to test@example.com
 yarn seed:demo -- you@example.com
 ```
 
-This creates 15 friends (a mix of real accounts and guest placeholders), ten
-groups, eight expenses, one settlement payment, two recurring series with the
-bills they have generated so far, a handful of comments (including one generated
+This creates 15 friends (a mix of accounts and placeholder people), ten
+groups, eight expenses, one payment, two recurring series with the
+expenses they have generated so far, a handful of comments (including one generated
 automatically by an edit), and two guest links it prints once. The sidebar shows the five newest groups and ten newest friends; anything
 beyond that links to the full list pages. It is idempotent: if the account
 already has expenses, the script skips.
@@ -78,8 +78,8 @@ After `yarn db:reset`, register again and re-run `yarn seed:demo`.
 ## Bulk add expenses from CSV
 
 Choose **Bulk add** on the dashboard, All expenses, or a friend/group page.
-It is also available at the top of the **Expense** dialog and carries the
-selected group or friend into the import.
+It is also available under **More options** in **New expense** and carries
+the selected group or friend into **Bulk add**.
 Upload a CSV (up to 500 expenses / 2 MB), or copy the included LLM prompt to
 turn receipt or statement text into the expected format. Choose the group,
 payer, and people to split between first: the prompt includes only those people
@@ -146,6 +146,8 @@ yarn build           # production build
 
 ## Documentation
 
+- **[SplitSmart glossary](GLOSSARY.md)** for the terms used across the app
+- **[AGENTS.md](AGENTS.md)** for agent instructions
 - **[SCREENSHOTS.md](SCREENSHOTS.md)**: what the app looks like
 - **[I built a Splitwise clone out of spite](https://chaijiaxun.com/blog/i-built-a-splitwise-clone-out-of-spite/)**: why this exists
 - **[CLAUDE.md](CLAUDE.md)**: how the repo works, and the four rules that keep
@@ -158,8 +160,8 @@ yarn build           # production build
 ## Status
 
 Working: accounts, groups, friends, all six split types with an editor, one-on-one
-expenses, per-currency balances, settle-up suggestions, comments (including the
-automatic ones written when a bill is edited), recurring expenses, expense search
+expenses, per-currency balances, suggested payments, comments (including the
+automatic ones written when an expense is edited), recurring expenses, expense search
 and filters, CSV export, undo for a deleted expense, guest links and claiming,
 the Splitwise importer, email verification, password reset, API tokens, and
 offline reads and writes for `/app` (see [docs/OFFLINE.md](docs/OFFLINE.md)).

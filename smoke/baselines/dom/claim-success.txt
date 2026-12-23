@@ -39,7 +39,7 @@
     - /url: /app/friends/<ULID>
   - button "Hide Yuki from sidebar": ✕
 - main:
-  - heading "Link claimed" [level=1]
+  - heading "History claimed" [level=1]
   - paragraph: That person is you now. Everything they were part of is on this account, and the guest link that acted as them has stopped working.
   - paragraph:
     - button "Open Test User"

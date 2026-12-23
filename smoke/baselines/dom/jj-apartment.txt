@@ -94,11 +94,11 @@
     - link "Test User":
       - /url: /app/friends/<ULID>
     - text: paid series borrowed 900.00USD 1800.00USD
-  - link "Rent <DATE> · Rent · Test User paid series first bill borrowed 900.00USD 1800.00USD":
+  - link "Rent <DATE> · Rent · Test User paid series first expense borrowed 900.00USD 1800.00USD":
     - text: Rent <DATE> · Rent ·
     - link "Test User":
       - /url: /app/friends/<ULID>
-    - text: paid series first bill borrowed 900.00USD 1800.00USD
+    - text: paid series first expense borrowed 900.00USD 1800.00USD
   - heading "Guest links" [level=2]
   - paragraph: Only the group owner can create or turn off guest links.
   - strong:

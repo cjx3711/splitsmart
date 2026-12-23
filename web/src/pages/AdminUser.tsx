@@ -17,7 +17,7 @@ const COUNT_LABELS: Array<{ key: keyof UsageCounts; label: string }> = [
   { key: "friends", label: "Friends" },
   { key: "recurring", label: "Recurring series" },
   { key: "guestLinks", label: "Guest links" },
-  { key: "ghosts", label: "Ghost placeholders" },
+  { key: "ghosts", label: "Placeholder people" },
 ];
 
 export function AdminUser() {
@@ -89,7 +89,7 @@ export function AdminUser() {
           {user?.name ?? (notFound ? "Not found" : "…")}
           <HelpTip label="About usage counts">
             These are integers only: how many expenses, groups, friends, and
-            guest links this account has. No bill titles, amounts, or secrets.
+            guest links this account has. No expense titles, amounts, or secrets.
           </HelpTip>
         </h1>
       </div>

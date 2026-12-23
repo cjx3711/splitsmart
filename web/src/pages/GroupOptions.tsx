@@ -208,10 +208,10 @@ export function GroupOptions() {
                 <span className="with-help">
                   Simplify debts
                   <HelpTip label="About simplify debts">
-                    When on, friend totals and this group's settle-up match Splitwise: cycles
+                    When on, friend totals and this group's suggested payments follow Splitwise: cycles
                     through other people collapse into the fewest payments, which can mean paying
-                    someone you did not share a bill with. When off, both show one payment per
-                    recorded debt. Your net in the group does not change either way, and each bill
+                    someone you did not share an expense with. When off, both show one payment per
+                    recorded debt. Your net in the group does not change either way, and each expense
                     still shows who paid. Imported groups keep the Splitwise setting.
                   </HelpTip>
                 </span>
@@ -234,7 +234,7 @@ export function GroupOptions() {
                     Turn this off for a group you keep as a running ledger - an account, a float,
                     a tab - so it stays out of the headline figures on your dashboard and on a
                     friend page. Nothing moves and nothing is hidden: the group's own balances,
-                    its expenses and its settle-up are unchanged, the amounts still show on the
+                    its expenses and its suggested payments are unchanged, the amounts still show on the
                     friend page marked "not counted", and both screens offer to add them back in.
                     This is your view only; it does not change what anyone else sees.
                   </HelpTip>
@@ -266,7 +266,7 @@ export function GroupOptions() {
                 {m.is_ghost === 1 && (
                   <>
                     {" "}
-                    <span className="tag muted">guest</span>
+                    <span className="tag muted">No account</span>
                   </>
                 )}
               </span>
@@ -275,7 +275,7 @@ export function GroupOptions() {
               m.is_ghost === 1 || (isOwner && m.id !== user.id) ? (
                 <>
                   {m.is_ghost === 1 && (
-                    <OnlineOnly what="Editing a placeholder">
+                    <OnlineOnly what="Editing a placeholder person">
                       <button
                         type="button"
                         className="link"

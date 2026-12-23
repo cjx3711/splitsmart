@@ -83,14 +83,14 @@
     - link "Mel":
       - /url: /app/friends/<ULID>
     - text: paid series borrowed 8.00USD 24.00USD
-  - link "Friday coffee round <DATE> · Office Lunch Club · Dining out · Mel paid series first bill borrowed 8.00USD 24.00USD":
+  - link "Friday coffee round <DATE> · Office Lunch Club · Dining out · Mel paid series first expense borrowed 8.00USD 24.00USD":
     - text: Friday coffee round <DATE> ·
     - link "Office Lunch Club":
       - /url: /app/groups/<ULID>
     - text: · Dining out ·
     - link "Mel":
       - /url: /app/friends/<ULID>
-    - text: paid series first bill borrowed 8.00USD 24.00USD
+    - text: paid series first expense borrowed 8.00USD 24.00USD
   - link "Rent <DATE> · Apartment 4B · Rent · You paid series lent 900.00USD 1800.00USD":
     - text: Rent <DATE> ·
     - link "Apartment 4B":
@@ -101,11 +101,11 @@
     - link "Apartment 4B":
       - /url: /app/groups/<ULID>
     - text: · Rent · You paid series lent 900.00USD 1800.00USD
-  - link "Rent <DATE> · Apartment 4B · Rent · You paid series first bill lent 900.00USD 1800.00USD":
+  - link "Rent <DATE> · Apartment 4B · Rent · You paid series first expense lent 900.00USD 1800.00USD":
     - text: Rent <DATE> ·
     - link "Apartment 4B":
       - /url: /app/groups/<ULID>
-    - text: · Rent · You paid series first bill lent 900.00USD 1800.00USD
+    - text: · Rent · You paid series first expense lent 900.00USD 1800.00USD
   - link "Lift tickets <DATE> · Ski Trip 2026 · Life · You paid lent 280.00USD 420.00USD":
     - text: Lift tickets <DATE> ·
     - link "Ski Trip 2026":

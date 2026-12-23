@@ -242,7 +242,7 @@ export const friendRoutes = new Hono<AppEnv>()
   const input = c.req.valid("json");
 
   if (auth.isGhost) {
-    return c.json({ error: "Guest accounts cannot add friends." }, 403);
+    return c.json({ error: "You need a SplitSmart account to add friends." }, 403);
   }
 
   const existingAccount = input.email

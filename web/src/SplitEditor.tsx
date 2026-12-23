@@ -36,7 +36,7 @@ import { resolveNumericInput } from "./mathExpression.ts";
 export const SPLIT_MODES: Array<{ id: SplitType; label: string; hint: string }> = [
   { id: "equal", label: "Equally", hint: "Split the total evenly between everyone on the expense." },
   { id: "exact", label: "Exact amounts", hint: "Enter what each person owes. Must add up to the total." },
-  { id: "percent", label: "Percentages", hint: "Enter each person's share of the bill. Must add up to 100%." },
+  { id: "percent", label: "Percentages", hint: "Enter each person's share of the expense. Must add up to 100%." },
   { id: "shares", label: "Shares", hint: "Weights, not amounts: a couple taking 2 shares to someone else's 1." },
   {
     id: "adjustment",

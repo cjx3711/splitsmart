@@ -43,12 +43,12 @@ export function Settings() {
       {error && <p className="error">{error}</p>}
 
       <div className="card">
-        <div className="muted">Signed in as</div>
+        <div className="muted">Logged in as</div>
         <strong>{user?.nickname?.trim() || user?.name}</strong>
         {user?.nickname?.trim() && user?.name !== user.nickname.trim() && (
           <div className="muted">{user.name}</div>
         )}
-        <div className="muted">{user?.email ?? "Guest account (no email)"}</div>
+        <div className="muted">{user?.email}</div>
       </div>
 
       <h2 className="with-help">
@@ -107,17 +107,16 @@ export function Settings() {
       )}
 
       <h2 className="with-help">
-        Preferred currency
-        <HelpTip label="About preferred currency">
-          Used as the default when you add an expense, and as the target for on-screen conversions
-          (settle-up equivalents and estimated totals). Nothing in the ledger changes: balances stay
-          in the currency they were recorded in.
+        Default currency
+        <HelpTip label="About your default currency">
+          Sets the starting currency for expenses outside a group and for new groups.
+          It is also used for estimated totals and suggested balance conversions.
         </HelpTip>
       </h2>
       {user && (
         <div style={{ maxWidth: "16rem" }}>
           <label htmlFor="preferredCurrency">Currency</label>
-          <OnlineOnly what="Changing your preferred currency">
+          <OnlineOnly what="Changing your default currency">
             <CurrencySelect
               id="preferredCurrency"
               value={user.defaultCurrency}
@@ -136,7 +135,7 @@ export function Settings() {
                     if (db && previous) await revertPerson(db, previous);
                     setUser(previousUser);
                     setError(
-                      err instanceof Error ? err.message : "Could not save preferred currency",
+                      err instanceof Error ? err.message : "Could not save your default currency",
                     );
                   }
                 })();
@@ -216,8 +215,8 @@ export function Settings() {
           <h3>Delete all data</h3>
           <p className="muted">
             Permanently remove this account&apos;s groups, friends, expenses and guest links so
-            you can import from Splitwise again. Your login is not deleted. Refuses if another
-            real account still shares a group or expense with you.
+            you can import from Splitwise again. You keep your account. This action is
+            unavailable if another account still shares a group or expense with you.
           </p>
           <OnlineOnly what="Deleting this account's data">
             <WipeLedgerButton />
@@ -226,10 +225,9 @@ export function Settings() {
         <div className="danger-item">
           <h3>Delete account</h3>
           <p className="muted">
-            Close this login. If other people with accounts still share groups or expenses with
-            you, you become a placeholder they can still see — they can send you a guest link,
-            and the history stays. If nobody else has an account on this data, everything is
-            deleted, including this login.
+            Close your account. If someone with an account shares a group or expense with you,
+            your shared history stays under a placeholder person they can send a guest link to.
+            Otherwise, your account and all its data are deleted.
           </p>
           <OnlineOnly what="Deleting this account">
             <DeleteAccountButton />

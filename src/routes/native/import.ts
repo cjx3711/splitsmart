@@ -155,7 +155,7 @@ export const importRoutes = new Hono<AppEnv>()
  */
   .use("*", async (c, next) => {
   if (c.get("user").isGhost) {
-    return c.json({ error: "Guest accounts cannot import from Splitwise." }, 403);
+    return c.json({ error: "You need a SplitSmart account to import from Splitwise." }, 403);
   }
   await next();
 })

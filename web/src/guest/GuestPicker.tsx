@@ -32,7 +32,7 @@ export function GuestPicker() {
         <h1>Nobody to pick</h1>
         <p className="muted">
           Everyone in {session.group?.name ?? "this group"} already has an account of their own, so
-          there is no guest name left to use. Log in instead, or ask whoever
+          there is no name left to choose. Log in instead, or ask whoever
           shared this link to add you.
         </p>
         <p>

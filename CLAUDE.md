@@ -3,6 +3,9 @@
 Read this before changing anything. It is written for agents and covers the
 invariants that are easy to break and hard to notice.
 
+Use the [SplitSmart glossary](GLOSSARY.md) when writing or reviewing UI copy,
+accessibility labels, emails, documentation, and release notes.
+
 ## What this is
 
 A self-hosted Splitwise replacement. Two consumers matter:
@@ -178,13 +181,13 @@ hands money to whom, never what anyone is up or down, and it writes nothing:
 - **Friend totals** — `pairwiseWithSimplify` in `settle.ts`, called by
   `getPairwiseBalancesByGroup` and by the mirror's `localFriends`. On, a cycle
   through a third party collapses and their debt can be rerouted onto you; off,
-  the sidebar shows the raw per-bill edges.
-- **A group's suggested settle-up** — `settleSuggestions`, called by
+  the sidebar shows the raw per-expense edges.
+- **A group's suggested payments** — `settleSuggestions`, called by
   `GET /groups/:id/settle`, its guest twin, and `localSettleSuggestions`. On,
   the fewest transfers from the member nets; off, `expense_repayments` netted
-  per pair, so nobody is asked to pay someone they never shared a bill with.
+  per pair, so nobody is asked to pay someone they never shared an expense with.
 
-Both surfaces must read the same flag. Suggested settle-up used to simplify
+Both surfaces must read the same flag. Suggested payments used to simplify
 unconditionally, which made the toggle look broken: it sits in Group options,
 and the group page — nets, which simplify cannot move, plus an always-simplified
 suggestion list — was the one screen where nothing changed.
@@ -247,12 +250,12 @@ bootstrapped before the field existed must not start dropping groups silently
 ## A group's default currency is settable, and moves no money
 
 It decides two presentational things: what currency a new expense in the group
-STARTS in (`AddExpenseDialog` prefers it over your own preferred currency) and
+STARTS in (`AddExpenseDialog` prefers it over your own default currency) and
 what the group screen offers to convert balances to. It converts nothing —
 every recorded expense keeps the currency it was entered in, and no balance is
 touched (rule 2), so changing it is safe on a group with history.
 
-A new group starts from the creator's own preferred currency rather than a
+A new group starts from the creator's own default currency rather than a
 hardcoded USD, and both `NewGroup.tsx` and Group options offer the picker.
 `POST /groups` still defaults to `USD` for an API client that names no currency.
 Both write paths check the code against the `currencies` table first: the column
@@ -274,9 +277,9 @@ The friend page reaches it two ways:
 - **Found**: simplify-debts has left a group and the one-on-one bucket holding
   opposite amounts. The note under the balance explains that before offering
   "Close them out".
-- **Created**: a settle-up recorded here is one-on-one, so bringing a currency
+- **Created**: a payment recorded here is one-on-one, so bringing a currency
   to zero between two people leaves any shared group still reading as owed.
-  `FriendDetail` computes the follow-up plan in the settle-up's `onSubmit`,
+  `FriendDetail` computes the follow-up plan in the payment dialog's `onSubmit`,
   stashes it in a **ref**, and opens a confirm dialog from `onClose` — the two
   run in the same tick, so state would be a render behind and the question
   would be dropped. It used to write those payments silently; they land in
@@ -322,7 +325,7 @@ src/
     metadata.ts      JSON bag on users/groups/expenses/comments
     balances.ts      Balance queries. Friend totals apply simplifyDebts per
                      group when simplify_by_default is on. One-on-one expenses
-                     stay pairwise. expense_repayments stays the per-bill
+                     stay pairwise. expense_repayments stays the per-expense
                      cache; simplify is compute-time only.
     settle.ts        simplifyDebts + pairwiseWithSimplify + settleSuggestions.
                      Pure. Also imported by the frontend so offline friend
@@ -367,7 +370,7 @@ web/                 React frontend (Vite)
     reopenExpense.ts Stored expense -> the form the user typed. Shared by both
                      edit dialogs so they cannot drift
     CommentThread.tsx    The thread. Same component on both shells
-    RepeatNote.tsx       What a bill says about its own recurrence
+    RepeatNote.tsx       What an expense says about its own recurrence
     ExpenseFilters.tsx   Search on the bar; the rest in a modal. CSV link.
     LinkPanel.tsx    Mint/rotate/revoke a guest link. Shows the URL once
     guest/           The guest shell. No Dexie, no sync, no logged-in router
@@ -435,7 +438,7 @@ non-event; `needsRehash()` drives transparent upgrade on login. Session and API
 tokens use plain SHA-256, which is correct because they are already full-entropy
 random; scrypt there would add 200ms to every request for no security gain.
 
-## Ghost accounts and guest links
+## Placeholder people and guest links
 
 Read `docs/GUEST.md` before touching any of this. Two kinds of user share the
 `users` table:
@@ -507,7 +510,7 @@ browser, which would drift, and the first symptom of drift is a preview that
 disagrees with the stored expense by a cent. Keep that module free of I/O.
 The server still recomputes on submit and stays authoritative.
 
-Itemization is the one that does not fit one-number-per-person: a bill has
+Itemization is the one that does not fit one-number-per-person: an expense has
 several lines, each shared by a different subset of the table. So:
 
 - **Lines are computed, then thrown into `expenses.split_meta` as JSON.** Each
@@ -541,7 +544,7 @@ other. The CHECK means a table rebuild. See below.
 ## Paying is not splitting
 
 `expense_users.paid_share_minor` is per person and always has been: several
-people can each have fronted part of one bill, and the split engine takes them
+people can each have fronted part of one expense, and the split engine takes them
 as given (it only insists they sum to the cost). The add-expense form exposes
 that as three shapes: one payer, stated amounts per payer, or "everyone paid
 their own share", which is resolved by computing the split first and then
@@ -596,7 +599,7 @@ Splitwise has them:
   `"user"`.
 
 `src/domain/comments.ts` is the only writer. It also owns the visibility rule,
-which is deliberately the same one as `GET /expenses/:id`: you are on the bill,
+which is deliberately the same one as `GET /expenses/:id`: you are on the expense,
 or you are currently in its group. A caller who fails it gets **404, not 403** -
 a 403 would confirm the expense exists.
 
@@ -616,7 +619,7 @@ Three things worth keeping:
   next to it.
 
 Guests get the same three routes under `/api/v1/guest/*`, scoped with
-`expenseInScope`. In a group the link covers, that is every bill — a guest can
+`expenseInScope`. In a group the link covers, that is every expense — a guest can
 edit and comment the same way a logged-in member can. A group link still cannot
 reach a 1:1 expense.
 
@@ -630,7 +633,7 @@ the frontend, like `split.ts`); `src/domain/scheduler.ts` is the job.
 The rules that make this safe rather than surprising:
 
 - **One occurrence per template per tick.** After downtime a series is behind and
-  catches up one bill at a time, each dated **the day it was due**. Inserting
+  catches up one expense at a time, each dated **the day it was due**. Inserting
   three months of rent in one pass, all dated today, is the failure mode the cap
   exists to prevent. The UI says so when a series is behind.
 - **Generation goes through `createExpense`** (rule 3), replaying the template's
@@ -638,19 +641,19 @@ The rules that make this safe rather than surprising:
   occurrence reopens in the editor as the same kind of split the user set up.
 - **Idempotent per (template, due date).** The occurrence and the schedule
   advance cannot share a transaction (`createExpense` opens its own and SQLite
-  has no nested BEGIN), so the generator checks for a bill already dated that day.
+  has no nested BEGIN), so the generator checks for an expense already dated that day.
 - **`repeatInterval` has three states on the wire.** Absent means "leave the
   schedule alone", `null` means "stop repeating", a value sets it. This is
-  load-bearing: the guest editor and the settle-up form send nothing, and
+  load-bearing: the guest editor and the payment form send nothing, and
   silently ending someone's rent series because a guest fixed a typo would be a
   bad surprise. Guests cannot create a template at all - the field is dropped,
-  not rejected, so the bill they were recording still lands.
-- Editing a template affects **future** bills only. Deleting it stops the series
-  and leaves the bills it already made; deleting one occurrence does not stop the
+  not rejected, so the expense they were recording still lands.
+- Editing a template affects **future** expenses only. Deleting it stops the series
+  and leaves the expenses it already made; deleting one occurrence does not stop the
   series.
 
 The scheduler is started from `src/server.ts` only when it is run as the server,
-so importing the app in a test never generates a bill. `runDueRecurrences(now)`
+so importing the app in a test never generates an expense. `runDueRecurrences(now)`
 takes its clock as an argument for exactly that reason.
 
 ## Search, filters, and CSV
@@ -678,12 +681,12 @@ cannot mean one thing on a screen and another in a download.
 
 ## Restore
 
-`POST /api/v1/expenses/:id/restore` undoes a soft delete — you are on the bill,
+`POST /api/v1/expenses/:id/restore` undoes a soft delete — you are on the expense,
 or you are currently in its group — and is the reason tombstones were worth
 keeping. It goes through the expense writer,
 **rebuilds `expense_repayments`** from `expense_users` (the cache has been
 outside every balance query since the delete), writes `expense.restored` to the
-feed and a system comment to the bill. Restoring twice is a no-op.
+feed and a system comment to the expense. Restoring twice is a no-op.
 
 The delete flow no longer navigates away: the expense page stays put and offers
 the undo, and the activity feed offers one for a delete you find later.
@@ -701,7 +704,7 @@ Three endpoints write expenses, and the newest one is what the web UI uses:
 The narrow two are unchanged and still used; the generic one exists because the
 add-expense dialog can name several people with no group at all, which neither
 of the others can express. A non-group expense still requires the caller to be
-a participant: a bill between two other people creates a balance neither of
+a participant: an expense between two other people creates a balance neither of
 them can see and there is no screen for. In a group, any current member may
 write, including a payment between two other members — converting the group's
 remaining debts is that case. The same rule applies to edit, delete, restore,
@@ -860,20 +863,20 @@ Four things this must keep doing:
   maps to `group_id = NULL`.
 - **A row that cannot be imported exactly is skipped with a reason**, never
   fudged, with one exception: extra digits past the currency's scale (Splitwise
-  sending `197529.02` JPY) are **rounded**, a system comment is left on the bill,
+  sending `197529.02` JPY) are **rounded**, a system comment is left on the expense,
   and the expense is listed in `warnings[]` rather than `skipped[]`. Rounded,
   not truncated, and the difference is the whole point: truncation is biased -
-  every correction is negative - so across a few hundred JPY bills with cents
+  every correction is negative - so across a few hundred JPY expenses with cents
   the error compounds into a friend total tens of yen adrift, which is more than
   `POST /import/rounding` is allowed to settle. Rounding half away from zero
   centres the error at zero so the corrections cancel. Unknown
   currency, missing group, shares that do not add up; those still come back in
   `skipped[]` and write nothing. After comments, `POST /import/rounding`
   matches Splitwise group member nets first (anyone-to-anyone inside the group),
-  then friend totals, and records a settle-up for any leftover of at most 100
+  then friend totals, and records a payment for any leftover of at most 100
   minor units, with a note on the payment.
 - **Splitwise's `repayments[]` are imported, not re-derived.** Per-person nets
-  do not determine who pays whom: a two-payer bill has several valid pairings
+  do not determine who pays whom: a two-payer expense has several valid pairings
   and our greedy matcher picks a different one from Splitwise. Inside a group
   that is invisible (`simplifyDebts` re-nets at read time), but a **non-group**
   expense is shown pairwise, so the arbitrary pairing surfaces on a friend page
@@ -896,7 +899,7 @@ what import will need"), so the importer handles both: nested comments come in
 with their expense, and step 4 fetches the rest with `get_comments`. Expense
 import stamps a pending `splitwise_comments_count` when the list did not nest
 the thread and the count is > 0; step 4 fetches only those rows (25 per call)
-and removes the stamp, so a second run does not spend a request per bill.
+and removes the stamp, so a second run does not spend a request per expense.
 
 **System comments are imported too.** They are the only edit history Splitwise
 will ever hand over; dropping them would throw it away. An author nobody has seen
@@ -910,7 +913,7 @@ Comment import passes `enforceVisibility: false` - it is replaying history, and
 Splitwise lets somebody comment and then leave the group.
 
 **A Splitwise repeating expense lands as a stopped series.** Its past
-occurrences are already separate expenses and import as ordinary `exact` bills.
+occurrences are already separate expenses and import as ordinary `exact` expenses.
 The live Splitwise row (`repeats: true`) is stamped `metadata.repeat_paused`
 with its interval, and `repeat_interval` stays null so the scheduler cannot
 fire. The wizard then offers to continue any of them: resume starts from today

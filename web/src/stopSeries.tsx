@@ -200,10 +200,10 @@ export function StopSeriesDialog({
       onConfirm={onConfirm}
     >
       <div className="notice">
-        No more bills will be created. If you turn repeating back on later, it starts from that
+        No more expenses will be created. If you turn repeating back on later, it starts from that
         day - months that were missed while it was stopped will not be created.
       </div>
-      <p style={{ margin: 0 }}>The bills already made stay.</p>
+      <p style={{ margin: 0 }}>Existing expenses stay.</p>
       {error && <p className="error">{error}</p>}
     </ConfirmDialog>
   );
@@ -236,8 +236,8 @@ export function ResumeSeriesDialog({
     >
       <p style={{ margin: 0 }}>
         {resumeOn
-          ? `The next bill will be ${resumeOn}. Months that were missed while this was stopped will not be created.`
-          : "The next bill will be created from today. Months that were missed while this was stopped will not be created."}
+          ? `The next expense will be ${resumeOn}. Months that were missed while this was stopped will not be created.`
+          : "The next expense will be created from today. Months that were missed while this was stopped will not be created."}
       </p>
       {error && <p className="error">{error}</p>}
     </ConfirmDialog>

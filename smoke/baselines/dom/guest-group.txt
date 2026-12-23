@@ -6,12 +6,12 @@
   - text: Guest Hana
   - link "not you?":
     - /url: /guest/pick
-- text: You are using this as
+- text: You are using a guest link as
 - strong: Hana
-- text: ", with a link from"
+- text: from
 - strong: Test User
-- text: "that expires <DATE>. Create an account to keep it: everything you have already split stays yours."
-- link "Make it mine":
+- text: that expires <DATE>. Create an account to keep this history.
+- link "Claim your history":
   - /url: /app/claim?link=<LINK_SECRET>&person=<ULID>
 - button "Not now"
 - main:

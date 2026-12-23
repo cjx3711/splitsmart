@@ -55,18 +55,18 @@ export function RepeatNote({
           {seriesCount > 0 && (
             <>
               {" "}
-              · {seriesCount} {seriesCount === 1 ? "bill" : "bills"} so far
+              · {seriesCount} {seriesCount === 1 ? "expense" : "expenses"} so far
             </>
           )}
         </p>
         {behind && nextRepeat && (
           <p className="muted" style={{ margin: "0.3rem 0 0" }}>
-            The bill for {nextRepeat.slice(0, 10)} will be created soon.
+            The expense for {nextRepeat.slice(0, 10)} will be created soon.
           </p>
         )}
         {seriesHref && (
           <p style={{ margin: "0.3rem 0 0" }}>
-            <Link to={seriesHref}>View all bills in this series</Link>
+            <Link to={seriesHref}>View series</Link>
           </p>
         )}
         {stop && <p style={{ margin: "0.3rem 0 0" }}>{stop}</p>}
@@ -81,17 +81,17 @@ export function RepeatNote({
         <p style={{ margin: "0.3rem 0 0" }}>
           {repeatLabel(repeatPaused)} repeating is stopped.{" "}
           <HelpTip label="About resuming">
-            Resume starts from today - missed bills will not be created.
+            Resuming starts a new schedule from today.
           </HelpTip>
         </p>
         {seriesCount > 0 && (
           <p className="muted" style={{ margin: "0.3rem 0 0" }}>
-            {seriesCount} {seriesCount === 1 ? "bill" : "bills"} so far
+            {seriesCount} {seriesCount === 1 ? "expense" : "expenses"} so far
           </p>
         )}
         {seriesHref && (
           <p style={{ margin: "0.3rem 0 0" }}>
-            <Link to={seriesHref}>View all bills in this series</Link>
+            <Link to={seriesHref}>View series</Link>
           </p>
         )}
         {stop && <p style={{ margin: "0.3rem 0 0" }}>{stop}</p>}
@@ -104,14 +104,14 @@ export function RepeatNote({
       <div className="card">
         <span className="eyebrow">Series</span>
         <p style={{ margin: "0.3rem 0 0" }}>
-          One of a repeating series.{" "}
-          <HelpTip label="About this bill">
-            Editing this changes this bill only, not the ones still to come.
+          Part of a recurring series.{" "}
+          <HelpTip label="About this expense">
+            Edits apply only to this expense.
           </HelpTip>
           {seriesHref ? (
             <>
               {" "}
-              <Link to={seriesHref}>View all bills</Link>.
+              <Link to={seriesHref}>View series</Link>.
             </>
           ) : null}
         </p>
@@ -138,13 +138,13 @@ export function seriesDeleteNote(expense: {
   if (expense.repeat_interval || expense.repeat_paused) {
     return {
       kind: "template",
-      text: "This is the first bill of the series. Deleting it stops new bills from being created. The bills already made stay.",
+      text: "Deleting the first expense stops the series. Existing expenses stay.",
     };
   }
   if (expense.repeat_of) {
     return {
       kind: "occurrence",
-      text: "This is one bill in a repeating series. Deleting it does not stop the rest.",
+      text: "Deleting this expense leaves the series schedule in place.",
     };
   }
   return null;

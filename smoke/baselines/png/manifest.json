@@ -196,7 +196,7 @@
       "path": "/app/groups",
       "click": [
         "Apartment 4B",
-        "Rent~first bill"
+        "Rent~first expense"
       ],
       "auth": "user:user"
     },
@@ -206,7 +206,7 @@
       "path": "/app/groups",
       "click": [
         "Apartment 4B",
-        "Rent~first bill"
+        "Rent~first expense"
       ],
       "auth": "user:user"
     },
@@ -216,8 +216,8 @@
       "path": "/app/groups",
       "click": [
         "Apartment 4B",
-        "Rent~first bill",
-        "View all bills in this series"
+        "Rent~first expense",
+        "View series"
       ],
       "auth": "user:user"
     },
@@ -227,8 +227,8 @@
       "path": "/app/groups",
       "click": [
         "Apartment 4B",
-        "Rent~first bill",
-        "View all bills in this series"
+        "Rent~first expense",
+        "View series"
       ],
       "auth": "user:user"
     },
@@ -238,7 +238,7 @@
       "path": "/app/groups",
       "click": [
         "Apartment 4B",
-        "Rent~first bill",
+        "Rent~first expense",
         "Stop repeating"
       ],
       "auth": "user:user"
@@ -249,7 +249,7 @@
       "path": "/app/groups",
       "click": [
         "Apartment 4B",
-        "Rent~first bill",
+        "Rent~first expense",
         "Stop repeating"
       ],
       "auth": "user:user"

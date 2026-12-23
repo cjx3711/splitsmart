@@ -455,7 +455,7 @@ export function ExpenseForm({
                 <label htmlFor="repeat">Repeat</label>
                 {repeatInterval && (
                   <HelpTip label="About repeating">
-                    This bill stays as it is. A copy is created{" "}
+                    This expense stays as it is. A copy is created{" "}
                     {repeatLabel(repeatInterval).toLowerCase()}, starting one interval after{" "}
                     {date || "its date"}, and each copy is an ordinary expense you can edit or delete
                     on its own.

@@ -49,7 +49,7 @@ function readme(exportedAt: string): string {
     "SplitSmart data export",
     `Exported at ${exportedAt}`,
     "",
-    "account.csv     Your profile (name, email, preferred currency).",
+    "account.csv     Your profile (name, email, default currency).",
     "category-keywords.json  Your automatic category setting and keyword mappings.",
     "expenses.csv    Bills you can see. Same columns as GET /api/v1/expenses.csv:",
     "                money is a decimal string; the currency is its own column.",

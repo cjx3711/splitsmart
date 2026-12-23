@@ -160,8 +160,8 @@ export function SettleSuggestion({
         Suggested payments
         <HelpTip label="About these payments">
           {simplified
-            ? "The fewest transfers that clear this group, one set per currency. Simplify debts is on, so a chain of debts can collapse into a single payment - which may be to someone you did not share a bill with."
-            : "One payment per debt, exactly as the bills recorded them, netted per pair and grouped by currency. Simplify debts is off, so nobody is asked to pay someone they never shared a bill with, even when that means more payments."}{" "}
+            ? "The fewest transfers that clear this group, one set per currency. Simplify debts is on, so a chain of debts can collapse into a single payment - which may be to someone you did not share an expense with."
+            : "One payment per debt, exactly as the expenses recorded them, netted per pair and grouped by currency. Simplify debts is off, so nobody is asked to pay someone they never shared an expense with, even when that means more payments."}{" "}
           Nothing is recorded until someone actually pays. Pick a row to record it.
         </HelpTip>
       </h2>

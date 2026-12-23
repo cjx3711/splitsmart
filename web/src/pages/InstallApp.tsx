@@ -69,7 +69,7 @@ export function InstallApp() {
 
   return (
     <>
-      <h1>Install the "App"</h1>
+      <h1>Install SplitSmart</h1>
       <p className="muted install-intro">
         A{" "}
         <a

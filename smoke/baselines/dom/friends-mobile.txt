@@ -16,7 +16,7 @@
   - button "Remove Mel": ✕
   - link "JJ jj@example.com -1200JPY 3836.21USD shared":
     - /url: /app/friends/<ULID>
-  - link "John No email guest 60.00USD":
+  - link "John No account 60.00USD":
     - /url: /app/friends/<ULID>
   - button "Remove John": ✕
   - link "Ah Beng ahbeng@example.com 1200JPY 149.25USD":
@@ -30,21 +30,21 @@
   - link "Jas jas@example.com -65.00USD":
     - /url: /app/friends/<ULID>
   - button "Remove Jas": ✕
-  - link "Hana No email guest 1200JPY shared":
+  - link "Hana No account 1200JPY shared":
     - /url: /app/friends/<ULID>
-  - link "Ah Lian No email guest settled up shared":
+  - link "Ah Lian No account settled up shared":
     - /url: /app/friends/<ULID>
-  - link "Gerry No email guest settled up shared":
+  - link "Gerry No account settled up shared":
     - /url: /app/friends/<ULID>
-  - link "James No email guest settled up":
+  - link "James No account settled up":
     - /url: /app/friends/<ULID>
   - button "Remove James": ✕
-  - link "Jen No email guest settled up":
+  - link "Jen No account settled up":
     - /url: /app/friends/<ULID>
   - button "Remove Jen": ✕
-  - link "Priya No email guest settled up shared":
+  - link "Priya No account settled up shared":
     - /url: /app/friends/<ULID>
-  - link "Yuki No email guest settled up shared":
+  - link "Yuki No account settled up shared":
     - /url: /app/friends/<ULID>
 - contentinfo:
   - text: Created out of spite by cjx3711.

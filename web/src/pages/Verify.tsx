@@ -112,7 +112,7 @@ export function Verify() {
         <Logo size={30} />
         <h1>Finish creating your account</h1>
         <p className="muted">
-          Signing up as <strong>{state.email}</strong>
+          Creating an account for <strong>{state.email}</strong>
         </p>
 
         <form onSubmit={handleRegister} className="stack">
@@ -172,7 +172,7 @@ export function Verify() {
       <p className="error">{state.message}</p>
       {user ? (
         <p style={{ marginTop: "1rem" }}>
-          You&apos;re signed in. Request a fresh link from{" "}
+          You&apos;re logged in. Request a fresh link from{" "}
           <Link to="/settings">Settings</Link>.
         </p>
       ) : (

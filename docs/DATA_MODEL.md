@@ -122,7 +122,7 @@ Two kinds of row in `comments`, distinguished by `kind`:
 
 - **`user`** - somebody typed it. Deletable by its author and nobody else.
 - **`system`** - generated when an expense is edited, deleted or restored, and
-  hung on the bill so "why is this 92.43 now" is answerable from the expense
+  hung on the expense so "why is this 92.43 now" is answerable from the expense
   rather than from the global activity feed. Never accepted over HTTP, never
   deletable.
 
@@ -149,11 +149,11 @@ is no bundle table: the template's id, carried by each occurrence in
 
 CHECK constraints enforce that a template is always scheduled and that an
 occurrence is never itself a template, so a series stays one level deep and
-"which bills belong to this series" is one WHERE clause forever.
+"which expenses belong to this series" is one WHERE clause forever.
 
 `next_repeat` advances by exactly **one interval** per scheduler tick
-(`src/domain/scheduler.ts`), and each generated bill is dated the day it was due.
-A series that fell behind during downtime therefore catches up one bill at a
+(`src/domain/scheduler.ts`), and each generated expense is dated the day it was due.
+A series that fell behind during downtime therefore catches up one expense at a
 time instead of dropping three months of rent into the ledger all dated today.
 
 ## Metadata
@@ -172,7 +172,7 @@ object. See `src/domain/metadata.ts`, `src/domain/splitwise-identity.ts` and
 
 ## Payments
 
-A settle-up is an expense with `is_payment = 1`, where the payer covers the whole
+A payment is stored as an expense with `is_payment = 1`, where the payer covers the whole
 cost and the recipient owes all of it. Modelling it this way means it falls out
 of the same balance query as everything else instead of needing its own path.
 

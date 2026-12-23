@@ -208,16 +208,16 @@ export function friendInviteEmail(input: FriendInviteEmail): {
   const { name, inviterName, acceptUrl, isNewAccount } = input;
 
   const lead = isNewAccount
-    ? `${inviterName} added you on SplitSmart, a shared ledger for splitting expenses. Open the link below to see what the two of you have split - no account or password needed, as long as the link has not expired.`
+    ? `${inviterName} added you on SplitSmart, a shared ledger for splitting expenses. Open the guest link below to see what the two of you have split - no account or password needed, as long as the link has not expired.`
     : `${inviterName} added you as a friend on SplitSmart. You can see what you owe each other next time you log in.`;
 
   const action = isNewAccount ? "Open your expenses" : "Open SplitSmart";
 
   const accountPath = isNewAccount
     ? `
-To keep this history permanently, create a SplitSmart account and claim the link when prompted.
+To keep this history permanently, create a SplitSmart account and claim your history when prompted.
 
-This link expires in 3 months. You can use it anytime before then. ${inviterName} can turn it off or send you a new one at any time.
+This guest link expires in 3 months. You can use it anytime before then. ${inviterName} can turn it off or send you a new one at any time.
 `
     : "";
 
@@ -250,10 +250,10 @@ If you weren't expecting this, you can ignore this email.
         isNewAccount
           ? `<p style="margin:0 0 8px;font-size:14px;color:#6b7280;">
         To keep this history permanently, create a SplitSmart account and claim
-        the link when prompted.
+        your history when prompted.
       </p>
       <p style="margin:0 0 8px;font-size:14px;color:#6b7280;">
-        This link expires in 3 months. You can use it anytime before
+        This guest link expires in 3 months. You can use it anytime before
         then. ${escapeHtml(inviterName)} can turn it off or send you a new one at
         any time.
       </p>`

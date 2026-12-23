@@ -6,7 +6,7 @@ test("two empty clocks match, unless this device has unsaved writes", () => {
   assert.equal(copyRelation(null, null).kind, "match");
   assert.equal(copyRelation(null, null).label, "Match");
   assert.equal(copyRelation(null, null, 1).kind, "ahead");
-  assert.equal(copyRelation(null, null, 1).label, "Ahead · not saved yet");
+  assert.equal(copyRelation(null, null, 1).label, "Ahead · not synced yet");
 });
 
 test("the same timestamp is a match", () => {
@@ -47,8 +47,8 @@ test("matching times with a pending write are ahead", () => {
   const at = "2026-08-24 10:58:56";
   const relation = copyRelation(at, at, 2);
   assert.equal(relation.kind, "ahead");
-  assert.equal(relation.label, "Ahead · not saved yet");
-  assert.equal(relation.sentence, "Changes on this device are waiting to be saved.");
+  assert.equal(relation.label, "Ahead · not synced yet");
+  assert.equal(relation.sentence, "Changes on this device are waiting to sync.");
 });
 
 test("sqlite timestamps without a timezone parse as UTC", () => {

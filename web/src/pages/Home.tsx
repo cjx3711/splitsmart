@@ -7,7 +7,7 @@ import { useHasLocalAccount } from "../lastUser.ts";
 const SAME_AS_SPLITWISE = [
   "Groups, friends, and one-off expenses",
   "Six split types: equal, exact, percent, shares, adjustment, itemised",
-  "Settle up, with suggested transfers if the group wants to simplify",
+  "Settle up, with suggested payments if the group wants to simplify",
   "An activity feed for the groups and expenses you're on",
   "Offline support",
   "100+ currencies",
@@ -54,7 +54,7 @@ const MISSING: { feature: string; them: string; us: string }[] = [
     us: "None",
   },
   {
-    feature: "Email when someone adds a bill",
+    feature: "Email when someone adds an expense",
     them: "Yes",
     us: "They can tell you. Or you can look.",
   },
@@ -122,7 +122,7 @@ export function Home() {
           <p className="mkt-lede">
             SplitSmart is a Splitwise replacement you can run yourself, or use
             here if you&apos;re willing to trust a random person on the internet
-            with who paid for dinner. Groups, friends, one-off bills, 100+
+            with who paid for dinner. Groups, friends, one-off expenses, 100+
             currencies, and it still works on a plane with no signal. You
             don&apos;t need an account to settle a single trip. Someone can just
             send you a link.
@@ -204,7 +204,7 @@ export function Home() {
           <h2 id="mkt-whats-in-it">What&apos;s in it</h2>
           <p className="muted">
             The same jobs Splitwise does, minus the upsell that shows up while
-            you&apos;re adding a bill. Plus a whole bunch of small fixes to
+            you&apos;re adding an expense. Plus a whole bunch of small fixes to
             things that have irritated me for years.
           </p>
         </div>
@@ -272,7 +272,7 @@ export function Home() {
           {signedIn ? (
             <a href="/app">open the app</a>
           ) : (
-            <a href="/app/login?register">make an account</a>
+            <a href="/app/login?register">create an account</a>
           )}{" "}
           or wait for someone to send you a group link.
         </p>

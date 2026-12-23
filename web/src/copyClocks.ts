@@ -27,7 +27,7 @@ export function copyRelation(
   const device = parseLogTime(deviceAt);
 
   if (server === null && device === null) {
-    return pending > 0 ? ahead(null, "not saved yet") : match();
+    return pending > 0 ? ahead(null, "not synced yet") : match();
   }
   if (server === null) return ahead(null);
   if (device === null) return behind(null);
@@ -35,7 +35,7 @@ export function copyRelation(
   const delta = server - device;
   if (delta > 0) return behind(delta);
   if (delta < 0) return ahead(-delta);
-  if (pending > 0) return ahead(null, "not saved yet");
+  if (pending > 0) return ahead(null, "not synced yet");
   return match();
 }
 
@@ -77,7 +77,7 @@ function ahead(deltaMs: number | null, reason?: string): CopyRelation {
     kind: "ahead",
     label: lead ? `Ahead · ${lead}` : "Ahead",
     sentence: reason
-      ? "Changes on this device are waiting to be saved."
+      ? "Changes on this device are waiting to sync."
       : lead
         ? `This copy is ${lead} ahead of the server.`
         : "This copy is ahead of the server.",

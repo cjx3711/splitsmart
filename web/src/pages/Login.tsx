@@ -180,8 +180,8 @@ export function Login() {
         </button>
         <p className="field-hint" style={{ margin: 0 }}>
           {mode === "register"
-            ? "If a friend already imported you from Splitwise as a registered user, signing up with that same email claims that history. Sent a guest link? Create an account to claim that link."
-            : "Sent a guest link? Open that link instead; it needs no account."}
+            ? "If a friend imported your registered Splitwise account, use the same email to claim your history. If you received a guest link, start there."
+            : "Have a guest link? Open it to use SplitSmart without an account."}
         </p>
       </div>
     </div>

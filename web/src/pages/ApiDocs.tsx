@@ -87,7 +87,7 @@ export function ApiDocs() {
         <Code>{`{ "email": "you@example.com", "password": "…" }`}</Code>
         <p>
           <code>200</code> with <code>{`{ user }`}</code>. Placeholder people
-          (ghosts) cannot log in at all; a guest link acts as them instead.
+          cannot log in at all; a guest link acts as them instead.
         </p>
       </Endpoint>
       <Endpoint method="POST" path="/api/v1/auth/password/forgot" auth="public">
@@ -163,9 +163,9 @@ export function ApiDocs() {
         <p>
           Closes this account. The confirmation phrase is required so a stray
           POST cannot do this. If another live real account still shares a group
-          or an expense, the row becomes a placeholder (ghost) so their balances
+          or an expense, the row becomes a placeholder person so their balances
           stay; <code>{`{ ok: true, convertedToGhost: true }`}</code>. Otherwise
-          the ledger is wiped and the login is retired;{" "}
+          the ledger is wiped and the account is closed;{" "}
           <code>{`{ ok: true, convertedToGhost: false }`}</code>. Sessions and
           API tokens die either way. The session cookie is cleared.
         </p>
@@ -269,7 +269,7 @@ export function ApiDocs() {
         <Code>{`{ "fromUserId": 2, "toUserId": 1, "amountMinor": 946,
   "currencyCode": "JPY", "date": "2026-08-17" }`}</Code>
         <p>
-          Records a settle-up. <code>201</code> with <code>{`{ id }`}</code>.
+          Records a payment. <code>201</code> with <code>{`{ id }`}</code>.
         </p>
       </Endpoint>
 
@@ -289,7 +289,7 @@ export function ApiDocs() {
           Name alone is enough to track a debt. An optional email is stored as
           the invite address (never <code>users.email</code>) and the response
           includes a guest link to copy. Nothing is emailed until{" "}
-          <code>POST /friends/:id/invite</code>. Ghosts cannot call this.
+          <code>POST /friends/:id/invite</code>. Requires an account.
         </p>
       </Endpoint>
       <Endpoint method="GET" path="/api/v1/friends/:id" />
@@ -298,7 +298,7 @@ export function ApiDocs() {
   "iconEmoji": "🦊", "iconHue": 32, "email": "optional@example.com" }`}</Code>
         <p>
           Same identity fields as <code>PATCH /api/v1/auth/me</code>, but only
-          for placeholder people (ghosts) you are related to. A real account
+          for placeholder people you are related to. A real account
           edits themselves. <code>email</code> writes the invite address
           (never <code>users.email</code>); it does not send mail. Empty string
           or <code>null</code> clears it. Guests cannot call this.
@@ -459,7 +459,7 @@ export function ApiDocs() {
       </Endpoint>
       <Endpoint method="POST" path="/api/v1/expenses/:id/restore">
         <p>
-          Undoes a delete. You are on the bill, or you are currently in its
+          Undoes a delete. You are on the expense, or you are currently in its
           group. Rebuilds the repayment cache, and is a no-op if the expense is
           already live.
         </p>
@@ -480,9 +480,9 @@ export function ApiDocs() {
         <code>repeatInterval</code> leaves an existing schedule alone,{" "}
         <code>null</code> stops it, and a value sets it. Stopping remembers the
         interval so it can be turned back on; resuming starts from now and does
-        not create the bills that were missed while it was stopped. Editing a
-        template affects future bills only; deleting it stops the series and
-        keeps the bills it already made. Guests cannot create or change a
+        not create the expenses that were missed while it was stopped. Editing a
+        template affects future expenses only; deleting it stops the series and
+        keeps the expenses it already made. Guests cannot create or change a
         template.
       </p>
 
@@ -581,7 +581,7 @@ export function ApiDocs() {
           Same body as <code>/api/v1/expenses</code>. Also{" "}
           <code>PATCH</code>, <code>DELETE</code>, and{" "}
           <code>/api/v1/guest/payments</code>. A <code>repeatInterval</code> is
-          dropped rather than refused: the bill still lands, but a guest cannot
+          dropped rather than refused: the expense is still recorded, but a guest cannot
           start a series the owner cannot see coming. Nothing else: no route here
           creates a group, a person, or a link.
         </p>
@@ -595,7 +595,7 @@ export function ApiDocs() {
           The thread on an expense in scope, plus <code>POST</code> to add one
           and <code>DELETE /api/v1/guest/comments/:id</code> to remove your own.
           A guest speaks as the person the link acts as. In a group the link
-          covers, that is every bill, not only the ones they are named on. A
+          covers, that is every expense, not only the ones they are named on. A
           group link still cannot reach a 1:1 expense.
         </p>
       </Endpoint>
@@ -667,7 +667,7 @@ export function ApiDocs() {
         </p>
       </Endpoint>
       <Endpoint method="GET" path="/api/v1/admin/users/:id" auth="admin">
-        <p>Same shape for one user. <code>404</code> for ghosts or deleted.</p>
+        <p>Same shape for one user. <code>404</code> for placeholder people or deleted accounts.</p>
       </Endpoint>
       <Endpoint method="GET" path="/api/v1/admin/backups" auth="admin">
         <p>
@@ -693,7 +693,7 @@ export function ApiDocs() {
 
       <h3>Splitwise import</h3>
       <p>
-        Authenticated, ghosts forbidden. You send <em>your</em> Splitwise API
+        Requires an account. You send <em>your</em> Splitwise API
         key in the body of each request. It is used for that request and not
         stored. Prefer the paged steps for a large account;{" "}
         <code>/run</code> is the small-account shortcut.
@@ -718,7 +718,7 @@ export function ApiDocs() {
           <code>refreshed</code>, <code>commentsImported</code>,{" "}
           <code>skipped[]</code> with reasons, <code>warnings[]</code> for
           amounts whose extra digits were dropped, <code>pausedSeries[]</code>{" "}
-          for newly imported repeating bills (landed stopped), and{" "}
+          for newly imported recurring series (landed stopped), and{" "}
           <code>nextOffset</code>. An
           expense that changed in Splitwise is refreshed only when nothing has
           edited the local row since import; otherwise it is skipped as{" "}
@@ -743,7 +743,7 @@ export function ApiDocs() {
         <Code>{`{ "apiKey": "…" }`}</Code>
         <p>
           Step 5. Compares Splitwise <code>get_friends</code> totals with ours
-          and records a one-on-one settle-up for leftover cents (at most 100
+          and records a one-on-one payment for leftover cents (at most 100
           minor units per friend per currency) from digits dropped on import.
           Each payment gets a system comment explaining why. Larger gaps are
           listed in <code>skipped[]</code> rather than settled. Re-running is a
@@ -757,8 +757,8 @@ export function ApiDocs() {
       <Endpoint method="POST" path="/api/v1/import/continue-recurring">
         <Code>{`{ "ids": ["01…"] }`}</Code>
         <p>
-          Resume stopped series that import landed from Splitwise repeating
-          bills. Starts from today; does not create months that already
+          Resume stopped series that import landed from Splitwise recurring
+          expenses. Starts from today; does not create months that already
           happened. No API key: the rows are already here.
         </p>
       </Endpoint>

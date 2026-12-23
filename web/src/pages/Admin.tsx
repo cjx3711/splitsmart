@@ -62,7 +62,7 @@ export function Admin() {
             Usage
             <HelpTip label="About the usage panel">
               Counts of expenses, groups, friends, recurring series, guest links
-              and ghost placeholders — not a ledger browser. No amounts, titles,
+              and placeholder people — not a ledger browser. No amounts, titles,
               or link secrets are shown.
             </HelpTip>
           </h1>
@@ -80,7 +80,7 @@ export function Admin() {
           Usage
           <HelpTip label="About the usage panel">
             Counts of expenses, groups, friends, recurring series, guest links
-            and ghost placeholders — not a ledger browser. No amounts, titles,
+            and placeholder people — not a ledger browser. No amounts, titles,
             or link secrets are shown.
           </HelpTip>
         </h1>
@@ -91,8 +91,8 @@ export function Admin() {
           type="search"
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          placeholder="Search users"
-          aria-label="Search users"
+          placeholder="Search accounts"
+          aria-label="Search accounts"
         />
         <label className="admin-as-of">
           <span className="muted">As of</span>

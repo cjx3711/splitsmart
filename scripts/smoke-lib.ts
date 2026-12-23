@@ -175,10 +175,10 @@ export async function claimFriendLinkAsNewAccount(
   await page.goto(inviteUrl, { waitUntil: "domcontentloaded" });
   await page.getByText("Between you").waitFor({ timeout: 15_000 });
 
-  const banner = page.getByRole("link", { name: "Make it mine" });
+  const banner = page.getByRole("link", { name: "Claim your history" });
   await banner.waitFor({ timeout: 10_000 });
   await banner.click();
-  await page.getByRole("heading", { name: "Make it yours" }).waitFor({ timeout: 10_000 });
+  await page.getByRole("heading", { name: "Claim your history" }).waitFor({ timeout: 10_000 });
 
   await page.getByRole("link", { name: "Create an account" }).click();
   await page.getByRole("heading", { name: "Create account" }).waitFor({ timeout: 10_000 });
@@ -192,9 +192,8 @@ export async function claimFriendLinkAsNewAccount(
   await page.getByRole("button", { name: "Create account" }).click();
 
   await page.getByRole("heading", { name: "Which one is you?" }).waitFor({ timeout: 15_000 });
-  await page.getByRole("button", { name: "Claim" }).waitFor({ timeout: 15_000 });
-  await page.getByRole("button", { name: "Claim" }).click();
-  await page.getByRole("heading", { name: "Link claimed" }).waitFor({ timeout: 15_000 });
+  await page.getByRole("button", { name: "Claim your history" }).click();
+  await page.getByRole("heading", { name: "History claimed" }).waitFor({ timeout: 15_000 });
 }
 
 export async function newContext(

@@ -98,7 +98,7 @@ Listed in `scripts/smoke-screens.ts`. Every id is captured twice: desktop
 | Id | Who | What it is for |
 |---|---|---|
 | `marketing-home` | anonymous | Landing page, not the app shell |
-| `login` | anonymous | Sign-in form |
+| `login` | anonymous | Log in form |
 | `dashboard` | Test User | Directed balances, ≤5 groups in the rail |
 | `groups` | Test User | Full group list |
 | `group-tokyo` | Test User | JPY, no decimals, Ramen / TeamLab |
@@ -107,8 +107,8 @@ Listed in `scripts/smoke-screens.ts`. Every id is captured twice: desktop
 | `friend-ahbeng` | Test User | Mixed USD + JPY, side by side, not summed |
 | `all-expenses` | Test User | Global list |
 | `expense-detail` | Test User | Trader Joe's: user + system comments |
-| `expense-rent` | Test User | Recurring template, next bill coming soon |
-| `expense-series` | Test User | Every bill in the Rent series, oldest first |
+| `expense-rent` | Test User | First expense in a recurring series, with the next expense due soon |
+| `expense-series` | Test User | Every expense in the Rent series, oldest first |
 | `expense-rent-stop` | Test User | Stop-repeating warning modal on Rent |
 | `add-expense-dialog` | Test User | The add form |
 | `settings` | Test User | Account, export, danger zone |
@@ -120,7 +120,7 @@ Listed in `scripts/smoke-screens.ts`. Every id is captured twice: desktop
 | `jj-apartment` | JJ | Apartment 4B as the other roommate |
 | `guest-picker` | guest link | "Which one are you?" (Hana) |
 | `guest-group` | guest (Hana) | Tokyo with no Settings / other groups |
-| `claim-success` | new account via a spare friend link | "Link claimed" after merging the placeholder |
+| `claim-success` | new account via a spare friend link | "History claimed" after merging the placeholder |
 
 ## Flows
 
@@ -139,14 +139,14 @@ run *after* the screenshots of the seeded state.
 | F8 | Stop Rent warns (cancel is a no-op); resume starts from today and does not backfill |
 | F9 | Group balances, group members, and expense participants open `/friends/:id` |
 | F10 | Signed-in homepage says Open app and Log out; `/app/login` redirects to the dashboard; Log out returns the homepage to Log in |
-| F11 | A two-currency group names its default in the nudge and dialog; 3000 JPY → 20.00 USD; settle-up collapses to 3 × 35.00 USD |
+| F11 | A two-currency group names its default in the nudge and dialog; 3000 JPY → 20.00 USD; suggested payments collapse to 3 × 35.00 USD |
 | F12 | Tokyo's 5 recorded debts + simplify nudge → 3 on, 5 again off; nets never grow |
 | F13 | Ah Beng's page carries the group's convert offer, naming USD as *your* default; previews 1200 JPY → 8.00 USD, cancels |
 | F14 | Settling a friend to zero prompts for the cancelling buckets, offers no USD, survives "Leave them for now", then clears on Close them out |
 | F15 | Usage lists accounts with no amount anywhere in `main`; search narrows to one and then to none; View keeps `as_of` and shows integer counts |
 | F16 | The backups panel reports itself unconfigured, lists no runs, and "Back up now" says so instead of recording a run |
 | F17 | JJ gets no Admin link, `/app/admin` sends them to the dashboard, and `/api/v1/admin/*` answers 403 |
-| F18 | Registering while holding a friend guest link lands on a named "Link claimed" screen whose button opens the right friend page |
+| F18 | Registering while holding a friend guest link lands on a named "History claimed" screen whose button opens the right friend page |
 | F19 | Apartment 4B marked as not counting cuts JJ's headline from 3836.21 to 140.00 USD and names the group; the breakdown row keeps 3696.21 tagged "not counted"; Include it restores the full sum; the toggle is put back |
 
 `yarn smoke:check` runs last, against whatever F1 / F3 / F7 / F8 / F11 / F14

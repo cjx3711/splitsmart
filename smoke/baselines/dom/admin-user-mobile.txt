@@ -34,7 +34,7 @@
   - strong: "1"
   - text: Guest links
   - strong: "0"
-  - text: Ghost placeholders
+  - text: Placeholder people
   - strong: "1"
 - contentinfo:
   - text: Created out of spite by cjx3711.

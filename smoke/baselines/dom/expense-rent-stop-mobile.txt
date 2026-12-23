@@ -26,10 +26,10 @@
   - text: Amount
   - paragraph: 1800.00USD
   - text: Repeats
-  - paragraph: Monthly · 3 bills so far
-  - paragraph: The bill for <DATE> will be created soon.
+  - paragraph: Monthly · 3 expenses so far
+  - paragraph: The expense for <DATE> will be created soon.
   - paragraph:
-    - link "View all bills in this series":
+    - link "View series":
       - /url: /app/expenses/<ULID>/series
   - paragraph:
     - button "Stop repeating"
@@ -45,8 +45,8 @@
   - dialog "Stop repeating this series?":
     - heading "Stop repeating this series?" [level=2]
     - button "Close": ✕
-    - text: No more bills will be created. If you turn repeating back on later, it starts from that day - months that were missed while it was stopped will not be created.
-    - paragraph: The bills already made stay.
+    - text: No more expenses will be created. If you turn repeating back on later, it starts from that day - months that were missed while it was stopped will not be created.
+    - paragraph: Existing expenses stay.
     - button "Cancel"
     - button "Stop repeating"
 - contentinfo:

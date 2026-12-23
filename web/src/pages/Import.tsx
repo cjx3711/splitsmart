@@ -808,10 +808,10 @@ function DoneStep({ outcome }: { outcome: Outcome }) {
       {outcome.pausedSeries.length > 0 && seriesState !== "left" && seriesState !== "continued" && (
         <div className="card stack">
           <strong className="with-help">
-            Repeating bills ({outcome.pausedSeries.length})
-            <HelpTip label="About imported repeats">
-              These came across as stopped series, so import does not start creating future bills on
-              its own. Continue any you still want generated here. Resume starts from today and does
+            Recurring series ({outcome.pausedSeries.length})
+            <HelpTip label="About imported recurring series">
+              These came across as stopped series, so import does not start creating future expenses on
+              its own. Resume any series you want to keep going. Resume starts from today and does
               not create months that already happened.
             </HelpTip>
           </strong>
@@ -865,7 +865,7 @@ function DoneStep({ outcome }: { outcome: Outcome }) {
               disabled={seriesState === "busy" || selected.size === 0}
               onClick={() => void continueSelected()}
             >
-              {seriesState === "busy" ? "Continuing…" : "Continue selected"}
+              {seriesState === "busy" ? "Resuming…" : "Resume selected"}
             </button>
           </div>
         </div>
@@ -873,7 +873,7 @@ function DoneStep({ outcome }: { outcome: Outcome }) {
 
       {seriesState === "continued" && (
         <div className="notice">
-          {continuedCount} series will now repeat. The next bill is dated from today; months that
+          {continuedCount} series will now repeat. The next expense is dated from today; months that
           already happened are not created.
         </div>
       )}
@@ -883,7 +883,7 @@ function DoneStep({ outcome }: { outcome: Outcome }) {
           <strong className="with-help">
             People created ({outcome.newPeople.length})
             <HelpTip label="About people created">
-              These are placeholders, with no way in yet. Importing your history is not the same as
+              These are placeholder people without guest links. Importing your history is not the same as
               deciding to share it, so no guest links were made. Open someone&apos;s friend page and
               create one when you want them to see what you have split.
             </HelpTip>
@@ -924,7 +924,7 @@ function DoneStep({ outcome }: { outcome: Outcome }) {
             Warnings ({outcome.warnings.length})
             <HelpTip label="About import warnings">
               These were imported. Extra digits past what the currency allows were dropped, and a
-              note was left on each bill.
+              note was left on each expense.
             </HelpTip>
           </strong>
           <ul style={{ margin: 0, paddingLeft: "1.1rem" }}>
@@ -940,12 +940,12 @@ function DoneStep({ outcome }: { outcome: Outcome }) {
       {outcome.rounding.created.length > 0 && (
         <div className="card stack">
           <strong className="with-help">
-            Rounding settle-ups ({outcome.rounding.created.length})
-            <HelpTip label="About rounding settle-ups">
+            Rounding payments ({outcome.rounding.created.length})
+            <HelpTip label="About rounding payments">
               Splitwise sometimes stores more decimal places than a currency allows. Those extra
-              digits are dropped on each bill, which can leave a group or a friend total a few
+              digits are dropped on each expense, which can leave a group or a friend total a few
               cents apart. Groups are settled first, including leftover yen between two other
-              people. Each of these payments restores the Splitwise total. The bills themselves
+              people. Each of these payments restores the Splitwise total. The expenses themselves
               are unchanged.
             </HelpTip>
           </strong>

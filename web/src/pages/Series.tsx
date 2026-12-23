@@ -26,7 +26,7 @@ export function Series() {
   const stop = useStopSeries(series?.templateId);
 
   if (series === undefined || !user) return <Skeleton kind="series" />;
-  if (series === null) return <p className="empty">This expense is not part of a repeating series.</p>;
+  if (series === null) return <p className="empty">This expense is not part of a recurring series.</p>;
 
   const trail = series.groupId
     ? [

@@ -97,7 +97,7 @@ export function ConvertBalanceDialog({
       <div className="stack">
         <p className="muted" style={{ margin: 0 }}>
           Everything between you is settled and reopened in {preferredCurrency}, {defaultLabel}, at
-          today's rate. Pick a different one below if you would rather. Group bills are left in
+          today's rate. Pick a different one below if you would rather. Group expenses are left in
           their original currencies.
         </p>
 
@@ -267,7 +267,7 @@ export function ConvertGroupBalanceDialog({
         <p className="muted" style={{ margin: 0 }}>
           Every remaining debt in this group is settled and reopened in {preferredCurrency},{" "}
           {defaultLabel}, at today's rate. Pick a different one below if you would rather. Existing
-          bills stay in the currency they were recorded in.
+          expenses stay in the currency they were recorded in.
         </p>
 
         <div>

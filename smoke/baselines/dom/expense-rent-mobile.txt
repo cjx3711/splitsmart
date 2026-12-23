@@ -26,10 +26,10 @@
   - text: Amount
   - paragraph: 1800.00USD
   - text: Repeats
-  - paragraph: Monthly · 3 bills so far
-  - paragraph: The bill for <DATE> will be created soon.
+  - paragraph: Monthly · 3 expenses so far
+  - paragraph: The expense for <DATE> will be created soon.
   - paragraph:
-    - link "View all bills in this series":
+    - link "View series":
       - /url: /app/expenses/<ULID>/series
   - paragraph:
     - button "Stop repeating"

@@ -7,7 +7,7 @@
   - button "Expense"
 - main:
   - heading "Settings" [level=1]
-  - text: Signed in as
+  - text: Logged in as
   - strong: Test User
   - text: test@example.com
   - heading "Name and icon About name and icon" [level=2]:
@@ -26,9 +26,9 @@
   - button "About icon letters and emoji": "?"
   - button "Edit"
   - button "Save name and icon"
-  - heading "Preferred currency About preferred currency" [level=2]:
-    - text: Preferred currency
-    - button "About preferred currency": "?"
+  - heading "Default currency About your default currency" [level=2]:
+    - text: Default currency
+    - button "About your default currency": "?"
   - text: Currency
   - button "Currency": USD · $
   - heading "Import from Splitwise About importing from Splitwise" [level=2]:
@@ -58,10 +58,10 @@
   - button "Log out"
   - heading "Danger zone" [level=2]
   - heading "Delete all data" [level=3]
-  - paragraph: Permanently remove this account's groups, friends, expenses and guest links so you can import from Splitwise again. Your login is not deleted. Refuses if another real account still shares a group or expense with you.
+  - paragraph: Permanently remove this account's groups, friends, expenses and guest links so you can import from Splitwise again. You keep your account. This action is unavailable if another account still shares a group or expense with you.
   - button "Delete all my data"
   - heading "Delete account" [level=3]
-  - paragraph: Close this login. If other people with accounts still share groups or expenses with you, you become a placeholder they can still see — they can send you a guest link, and the history stays. If nobody else has an account on this data, everything is deleted, including this login.
+  - paragraph: Close your account. If someone with an account shares a group or expense with you, your shared history stays under a placeholder person they can send a guest link to. Otherwise, your account and all its data are deleted.
   - button "Delete my account"
 - contentinfo:
   - text: Created out of spite by cjx3711.

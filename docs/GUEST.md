@@ -71,10 +71,10 @@ Guest permissions (all three kinds):
 - Not: group settings, members, mint/rotate/expire links, add people, API
   tokens, import, create groups, create friends.
 - Not: **starting or changing a recurring series.** Occurrences are ordinary
-  expenses and a guest sees and edits them like any other bill, but the
+  expenses and a guest sees and edits them like any other expense, but the
   scheduler is a server job and a series the owner cannot see coming is a bad
   surprise. The field is dropped from a guest write rather than rejected, so the
-  bill they were recording still lands, and an omitted interval leaves an
+  expense they were recording still lands, and an omitted interval leaves an
   existing series alone.
 
 Owner-only for anything that mints or revokes a link. There is no route under
@@ -255,7 +255,7 @@ All of it in **one transaction**. Expense writes still go through
 
 The overlapping-expense case is not a reject. It is this helper, which claim
 calls, and which is also the utility for "these two names are the same person
-on this bill".
+on this expense".
 
 `expense_users` PK is `(expense_id, user_id)`, so you cannot UPDATE the ghost's
 row to the account id when the account is already on it. Combine instead:

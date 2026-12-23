@@ -86,7 +86,7 @@ async function openGroupExpense(page: Page, group: string): Promise<void> {
 async function openRentTemplate(page: Page): Promise<void> {
   await clickNamed(page, "Groups");
   await clickNamed(page, "Apartment 4B");
-  await clickNamed(page, { text: "Rent", near: "first bill" });
+  await clickNamed(page, { text: "Rent", near: "first expense" });
   await page.getByRole("button", { name: "Stop repeating" }).waitFor({ timeout: 10_000 });
 }
 
@@ -94,22 +94,22 @@ function utcToday(): string {
   return new Date().toISOString().slice(0, 10);
 }
 
-/** Next-bill dates only - never the dates of bills already in the list. */
-function nextBillDate(text: string): string | null {
+/** Find the upcoming expense date, skipping dates already in the list. */
+function nextExpenseDate(text: string): string | null {
   const match =
-    text.match(/next bill will be (\d{4}-\d{2}-\d{2})/i) ??
+    text.match(/next expense will be (\d{4}-\d{2}-\d{2})/i) ??
     text.match(/Coming\s+(\d{4}-\d{2}-\d{2})/) ??
     text.match(/next on\s+(\d{4}-\d{2}-\d{2})/i) ??
-    text.match(/The bill for (\d{4}-\d{2}-\d{2}) will be created soon/);
+    text.match(/The expense for (\d{4}-\d{2}-\d{2}) will be created soon/);
   return match?.[1] ?? null;
 }
 
-function requireFutureNextBill(label: string, text: string): string {
-  const date = nextBillDate(text);
-  if (!date) throw new Error(`${label} had no next-bill date: ${JSON.stringify(text.slice(0, 400))}`);
+function requireFutureNextExpense(label: string, text: string): string {
+  const date = nextExpenseDate(text);
+  if (!date) throw new Error(`${label} had no next expense date: ${JSON.stringify(text.slice(0, 400))}`);
   const today = utcToday();
   if (date < today) {
-    throw new Error(`${label} next bill ${date} is before ${today}; resume backfilled`);
+    throw new Error(`${label} next expense ${date} is before ${today}; resume backfilled`);
   }
   return date;
 }
@@ -590,8 +590,8 @@ const FLOWS: Array<{ id: string; title: string; viewport?: "desktop" | "mobile";
       if (!/missed while it was stopped will not be created/i.test(stopCopy)) {
         throw new Error(`stop warning omitted no-backfill copy: ${stopCopy}`);
       }
-      if (!/bills already made stay/i.test(stopCopy)) {
-        throw new Error(`stop warning omitted that existing bills stay: ${stopCopy}`);
+      if (!/Existing expenses stay/i.test(stopCopy)) {
+        throw new Error(`stop warning omitted that existing expenses stay: ${stopCopy}`);
       }
 
       await stopDlg.getByRole("button", { name: "Cancel" }).click();
@@ -612,7 +612,7 @@ const FLOWS: Array<{ id: string; title: string; viewport?: "desktop" | "mobile";
         throw new Error("paused series still advertised a coming bill");
       }
 
-      await clickNamed(page, "View all bills in this series");
+      await clickNamed(page, "View series");
       await page.getByText("This series has stopped").waitFor({ timeout: 10_000 });
       const seriesStopped = await page.locator("main").innerText();
       if (/\bComing\b/.test(seriesStopped)) {
@@ -627,7 +627,7 @@ const FLOWS: Array<{ id: string; title: string; viewport?: "desktop" | "mobile";
       if (!/will not be created/i.test(resumeCopy)) {
         throw new Error(`resume dialog omitted no-backfill copy: ${resumeCopy}`);
       }
-      const resumeOn = requireFutureNextBill("resume dialog", resumeCopy);
+      const resumeOn = requireFutureNextExpense("resume dialog", resumeCopy);
 
       await resumeDlg.getByRole("button", { name: "Cancel" }).click();
       await resumeDlg.waitFor({ state: "hidden", timeout: 5_000 });
@@ -643,7 +643,7 @@ const FLOWS: Array<{ id: string; title: string; viewport?: "desktop" | "mobile";
       if (!/\bComing\b/.test(seriesLive) && !/next on/i.test(seriesLive)) {
         throw new Error("resumed series showed neither Coming nor a next date");
       }
-      requireFutureNextBill("resumed series page", seriesLive);
+      requireFutureNextExpense("resumed series page", seriesLive);
       const billsAfterResume = await seriesRentBillCount(page);
       if (billsAfterResume > billsWhileStopped + 1) {
         throw new Error(
@@ -994,7 +994,7 @@ const FLOWS: Array<{ id: string; title: string; viewport?: "desktop" | "mobile";
       const money = main.match(/-?\d[\d,]*\.\d{2}\b/);
       if (money) throw new Error(`amount in the usage panel: ${JSON.stringify(money[0])}`);
 
-      const search = page.getByLabel("Search users");
+      const search = page.getByLabel("Search accounts");
       await search.fill("Lee");
       await page.getByText("Lee Jin Jie").filter({ visible: true }).first().waitFor({ timeout: 10_000 });
       await page.waitForFunction(
@@ -1018,7 +1018,7 @@ const FLOWS: Array<{ id: string; title: string; viewport?: "desktop" | "mobile";
       const labels = await counts.locator(".eyebrow").allInnerTexts();
       // The labels are small-caps in CSS, so innerText comes back uppercased.
       const seen = labels.map((l) => l.trim().toLowerCase());
-      for (const wanted of ["expenses created", "guest links", "ghost placeholders"]) {
+      for (const wanted of ["expenses created", "guest links", "placeholder people"]) {
         if (!seen.includes(wanted)) {
           throw new Error(`counts panel missing ${wanted}: ${JSON.stringify(labels)}`);
         }
@@ -1031,7 +1031,7 @@ const FLOWS: Array<{ id: string; title: string; viewport?: "desktop" | "mobile";
       // The crumb, not the admin tab of the same name: the tab is a plain link
       // to /admin, while the crumb is the way back to the window you pinned.
       await page.locator(".crumbs").getByRole("link", { name: "Usage" }).click();
-      await page.getByLabel("Search users").waitFor({ timeout: 10_000 });
+      await page.getByLabel("Search accounts").waitFor({ timeout: 10_000 });
       if (!page.url().includes("as_of=2026-08-18")) {
         throw new Error(`crumb back to the list dropped as_of: ${page.url()}`);
       }
@@ -1071,7 +1071,7 @@ const FLOWS: Array<{ id: string; title: string; viewport?: "desktop" | "mobile";
       await page.getByText("No backup runs recorded yet.").waitFor({ timeout: 10_000 });
 
       await clickNamed(page, "Usage");
-      await page.getByLabel("Search users").waitFor({ timeout: 10_000 });
+      await page.getByLabel("Search accounts").waitFor({ timeout: 10_000 });
       return `Backups tab reported "${status}", offered no runs, and "Back up now" answered "${notice}" without inventing a run. The tabs go back to Usage.`;
     },
   },
@@ -1127,7 +1127,7 @@ const FLOWS: Array<{ id: string; title: string; viewport?: "desktop" | "mobile";
         throw new Error(`claim success button landed on ${url}, expected /friends/:id`);
       }
 
-      return "Registering from a friend link's \"Make it mine\" banner reached a named \"Link claimed\" screen with an \"Open Test User\" button, which opened the right friend page.";
+      return "Registering from a friend link's \"Claim your history\" banner reached a named \"History claimed\" screen with an \"Open Test User\" button, which opened the right friend page.";
     },
   },
   {

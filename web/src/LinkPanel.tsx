@@ -93,7 +93,7 @@ export function LinkPanel({
     } catch (err) {
       const message =
         err instanceof ApiError && err.status === 401
-          ? "Signed out on the server. Refresh the page or sign in again."
+          ? "Logged out on the server. Refresh the page or log in again."
           : err instanceof Error
             ? err.message
             : "Could not load links";
@@ -323,7 +323,7 @@ function LinkSlotMenu({
               else onCreate();
             }}
           >
-            {hasExisting ? "Replace with a new link" : "Create a link"}
+            {hasExisting ? "Replace link" : "Create link"}
           </button>
           {hasExisting && (
             <button
@@ -336,7 +336,7 @@ function LinkSlotMenu({
                 onRevoke();
               }}
             >
-              Turn off
+              Turn off link
             </button>
           )}
         </div>

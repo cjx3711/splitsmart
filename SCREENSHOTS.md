@@ -17,7 +17,7 @@ total.
 
 ## A trip
 
-A group in JPY: member balances, suggested payments, and the bills.
+A group in JPY with member balances, suggested payments, and expenses.
 
 | Desktop | Phone |
 | --- | --- |
@@ -50,7 +50,7 @@ or convert into your default currency.
 | --- | --- |
 | ![Ah Beng](web/src/assets/gallery/friend-ahbeng.png) | ![Ah Beng on a phone](web/src/assets/gallery/friend-ahbeng-mobile.png) |
 
-## Adding a bill
+## Adding an expense
 
 One form for a group, a friend, or neither. Paid-by and the split stay
 separate.
@@ -59,7 +59,7 @@ separate.
 | --- | --- |
 | ![Add expense](web/src/assets/gallery/add-expense-dialog.png) | ![Add expense on a phone](web/src/assets/gallery/add-expense-dialog-mobile.png) |
 
-## A bill
+## An expense
 
 Who paid, who owes, comments, and a note when an edit changed something
 visible.
@@ -77,7 +77,7 @@ entered in.
 | --- | --- |
 | ![All expenses](web/src/assets/gallery/all-expenses.png) | ![All expenses on a phone](web/src/assets/gallery/all-expenses-mobile.png) |
 
-## Opened from a link
+## Using a guest link
 
 No account. The guest sees the group (or the one person) the link covers, and
 can claim the history later if they sign up.

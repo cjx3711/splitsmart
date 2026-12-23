@@ -80,7 +80,7 @@
     - text: You get back 6000JPY
     - link "Ah Beng owes 3600JPY":
       - /url: /app/friends/<ULID>
-    - link "Hana guest owes 3600JPY":
+    - link "Hana No account owes 3600JPY":
       - /url: /app/friends/<ULID>
     - paragraph:
       - text: "* Converted to USD, your default currency, using"

@@ -209,15 +209,15 @@ export function ExpenseList({
                 {/* Same word for the template and every bill it generated —
                     they are one series. The first bill is the brighter tag
                     because editing it changes the schedule; the sr-only
-                    "first bill" is how smoke finds that row. */}
+                    "first expense" is how smoke finds that row. */}
                 {expense.repeat_interval && (
                   <span className="tag" title={`Repeats ${expense.repeat_interval}`}>
                     series
-                    <span className="sr-only"> first bill</span>
+                    <span className="sr-only"> first expense</span>
                   </span>
                 )}
                 {!expense.repeat_interval && expense.repeat_of && (
-                  <span className="tag muted" title="One bill in this series">
+                  <span className="tag muted" title="Expense in this series">
                     series
                   </span>
                 )}
