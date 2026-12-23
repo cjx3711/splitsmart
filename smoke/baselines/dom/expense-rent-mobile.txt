@@ -7,9 +7,6 @@
   - button "Expense"
 - main:
   - navigation "Breadcrumb":
-    - link "Back to Apartment 4B":
-      - /url: /app/groups/<ULID>
-      - text: ←
     - list:
       - listitem:
         - link "Groups":
@@ -18,7 +15,6 @@
         - text: /
         - link "Apartment 4B":
           - /url: /app/groups/<ULID>
-      - listitem: /Rent
   - heading "Rent" [level=1]
   - paragraph: <DATE> · Rent
   - button "Delete"

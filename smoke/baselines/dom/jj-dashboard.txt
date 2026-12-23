@@ -46,13 +46,14 @@
   - heading "Dashboard About these totals" [level=1]:
     - text: Dashboard
     - button "About these totals": "?"
+  - button "Bulk add"
   - link "New group":
     - /url: /app/groups/new
     - button "New group"
   - link "Add a friend":
     - /url: /app/friends/new
     - button "Add a friend"
-  - text: Net position ≈-3798.50USD*
+  - text: Net position ≈-3796.21USD*
   - group: JPY · USD▼
   - text: You owe 3836.21USD You are owed 6000JPY
   - paragraph:
@@ -63,11 +64,11 @@
     - link "Change your default currency":
       - /url: /app/settings
     - text: .
-  - heading "You owe" [level=2]
-  - link "Test User ≈you owe 3828.67USD*":
+  - heading "Who you owe" [level=2]
+  - link "Test User ≈you owe 3828.21USD*":
     - /url: /app/friends/<ULID>
   - group: JPY · USD▼
-  - heading "You are owed" [level=2]
+  - heading "Who owes you" [level=2]
   - link "Ah Beng owes you 2400JPY":
     - /url: /app/friends/<ULID>
   - link "Hana owes you 2400JPY":

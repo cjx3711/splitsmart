@@ -73,16 +73,14 @@
     - /url: /app/friends
 - main:
   - navigation "Breadcrumb":
-    - link "Back to Friends":
-      - /url: /app/friends
-      - text: ←
     - list:
       - listitem:
         - link "Friends":
           - /url: /app/friends
-      - listitem: /Ah Beng
   - heading "Ah Beng" [level=1]
   - paragraph: Tan Ah Beng · ahbeng@example.com
+  - button "Bulk add"
+  - button "Merge / transfer"
   - button "Payment"
   - button "Expense"
   - complementary:

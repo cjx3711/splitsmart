@@ -73,16 +73,13 @@
     - /url: /app/friends
 - main:
   - navigation "Breadcrumb":
-    - link "Back to Groups":
-      - /url: /app/groups
-      - text: ←
     - list:
       - listitem:
         - link "Groups":
           - /url: /app/groups
-      - listitem: /Weekend in Tokyo
   - heading "Weekend in Tokyo" [level=1]
   - paragraph: Trip · default JPY · 4 members
+  - button "Bulk add"
   - button "Options"
   - button "Payment"
   - button "Expense"

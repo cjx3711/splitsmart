@@ -99,25 +99,30 @@
     - button "About your default currency": "?"
   - text: Currency
   - button "Currency": USD · $
-  - heading "Import from Splitwise About importing from Splitwise" [level=2]:
-    - text: Import from Splitwise
+  - region "Automatic categories":
+    - heading "Automatic categories" [level=2]
+    - group:
+      - checkbox "Match new expense descriptions" [checked]
+      - text: Match new expense descriptions
+      - group: Manage keywords (850)
+      - group: Review suggestions and conflicts
+      - text: Try a description
+      - textbox "Try a description":
+        - /placeholder: e.g. Groceries at FairPrice
+      - button "Save category rules" [disabled]
+  - navigation "Account tools":
+    - link "Import from Splitwise":
+      - /url: /app/import
     - button "About importing from Splitwise": "?"
-  - link "Start an import":
-    - /url: /app/import
-  - heading "Admin About admin" [level=2]:
-    - text: Admin
-    - button "About admin": "?"
-  - button "Open admin"
-  - heading "Export your data About exporting" [level=2]:
-    - text: Export your data
-    - button "About exporting": "?"
-  - paragraph: Download everything you can see as CSV files in a zip. Filtered downloads of just the current expense list still live on each expenses screen.
-  - button "Download all data"
-  - heading "API tokens About API tokens" [level=2]:
-    - text: API tokens
+    - link "API tokens":
+      - /url: /app/settings/tokens
     - button "About API tokens": "?"
-  - link "Manage API tokens":
-    - /url: /app/settings/tokens
+    - link "Admin":
+      - /url: /app/admin
+    - button "About admin": "?"
+  - heading "Export your data" [level=2]
+  - paragraph: Download a ZIP of your expenses, comments, groups, contacts and profile. For a filtered CSV, use the download on the expense list.
+  - button "Download all data"
   - heading "This device About local data" [level=2]:
     - text: This device
     - button "About local data": "?"

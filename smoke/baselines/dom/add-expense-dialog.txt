@@ -8,10 +8,8 @@
   - dialog "New expense":
     - heading "New expense" [level=2]
     - button "Close": ✕
-    - text: Adding several expenses from a CSV?
-    - button "Bulk add"
-    - text: With you and You
-    - textbox "Add someone to this expense":
+    - text: With you and
+    - textbox "With you and":
       - /placeholder: Add someone…
     - 'button "Category: General. Change it."'
     - text: Description
@@ -20,6 +18,7 @@
     - text: Amount
     - textbox "Amount":
       - /placeholder: "30.00"
+    - button "Open calculator"
     - text: Currency
     - button "Currency": USD · $
     - region "Expense split":
@@ -30,28 +29,17 @@
         - button "They owe me"
         - button "I paid and split equally" [pressed]
         - button "They paid and split equally"
-      - paragraph: Add someone above to share this expense with.
+      - paragraph: Add someone to split this expense.
     - group "Expense date":
       - text: Date
-      - time: Mon, <DATE>
+      - time: Wed, <DATE>
       - button "<RELDATE>" [pressed]
       - button "Previous day": −
       - button "Next day": +
       - button "Choose date"
     - group: More options
     - text: Group
-    - combobox "Group":
-      - option "No group" [selected]
-      - option "Apartment 4B"
-      - option "Book Club"
-      - option "Game Night Crew"
-      - option "Hackathon Squad"
-      - option "Jess & Marco's Wedding"
-      - option "Office Lunch Club"
-      - option "Ski Trip 2026"
-      - option "Summer BBQ"
-      - option "Weekend in Tokyo"
-      - option "Yosemite Camping"
+    - combobox "Group": No group
     - button "Cancel"
     - button "Add expense" [disabled]
 - navigation "Main":
@@ -64,6 +52,8 @@
     - /url: /app/activity
   - link "All expenses":
     - /url: /app/expenses
+  - link "Usage":
+    - /url: /app/admin
   - link "Get the app":
     - /url: /app/install
   - textbox "Filter groups and friends by name":
@@ -131,11 +121,11 @@
   - link "Add a friend":
     - /url: /app/friends/new
     - button "Add a friend"
-  - text: Net position ≈3916.98USD*
+  - text: Net position ≈3917.36USD*
   - group: JPY · USD▼
-  - text: You owe ≈143.72USD*
+  - text: You owe ≈144.10USD*
   - group: JPY · USD▼
-  - text: You are owed ≈4060.70USD*
+  - text: You are owed ≈4061.46USD*
   - group: JPY · USD▼
   - paragraph:
     - text: "* Converted to USD, your default currency, using"
@@ -145,18 +135,18 @@
     - link "Change your default currency":
       - /url: /app/settings
     - text: .
-  - heading "You owe" [level=2]
+  - heading "Who you owe" [level=2]
   - link "Mel you owe 71.10USD":
     - /url: /app/friends/<ULID>
   - link "Jas you owe 65.00USD":
     - /url: /app/friends/<ULID>
-  - heading "You are owed" [level=2]
-  - link "JJ ≈owes you 3828.59USD*":
+  - heading "Who owes you" [level=2]
+  - link "JJ ≈owes you 3828.21USD*":
     - /url: /app/friends/<ULID>
   - group: JPY · USD▼
   - link "John owes you 60.00USD":
     - /url: /app/friends/<ULID>
-  - link "Ah Beng ≈owes you 156.87USD*":
+  - link "Ah Beng ≈owes you 157.25USD*":
     - /url: /app/friends/<ULID>
   - group: JPY · USD▼
   - link "Hana owes you 1200JPY":

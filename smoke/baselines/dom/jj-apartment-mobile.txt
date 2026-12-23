@@ -5,16 +5,13 @@
     - img "SplitSmart"
 - main:
   - navigation "Breadcrumb":
-    - link "Back to Groups":
-      - /url: /app/groups
-      - text: ←
     - list:
       - listitem:
         - link "Groups":
           - /url: /app/groups
-      - listitem: /Apartment 4B
   - heading "Apartment 4B" [level=1]
   - paragraph: Home · default USD · 2 members
+  - button "Bulk add"
   - button "Options"
   - button "Payment"
   - button "Expense"

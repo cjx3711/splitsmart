@@ -7,6 +7,7 @@
   - button "Expense"
 - main:
   - heading "All expenses" [level=1]
+  - button "Bulk add"
   - searchbox "Search descriptions"
   - button "Filters"
   - button "More actions"

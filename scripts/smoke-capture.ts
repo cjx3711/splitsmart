@@ -40,6 +40,7 @@ import {
   settle,
   signIn,
   spareFriendGuestUrl,
+  stubExchangeRates,
 } from "./smoke-lib.ts";
 
 const require = createRequire(import.meta.url);
@@ -133,13 +134,22 @@ function attachConsole(page: Page): string[] {
   return errors;
 }
 
+async function capturePage(context: BrowserContext): Promise<Page> {
+  const page = await context.newPage();
+  // Pin the date after the seeded recurring expenses are due, so their
+  // catch-up notices, the date picker and the FX fixture stay reproducible.
+  await page.clock.setFixedTime(new Date("2026-07-01T12:00:00Z"));
+  await stubExchangeRates(page);
+  return page;
+}
+
 /**
  * Guest storage (the link secret, who they picked) lives per origin in the
  * context. Reusing a context would leak a previous pick into the next screen.
  */
 async function captureGuest(browser: Browser, screen: Screen, opts: CaptureOpts): Promise<void> {
   const context = await newContext(browser, VIEWPORTS[screen.viewport], CAPTURE_PARAMS);
-  const page = await context.newPage();
+  const page = await capturePage(context);
   const errors = attachConsole(page);
   try {
     await preparePage(page, screen, opts.base);
@@ -169,7 +179,7 @@ async function captureGroup(
   }
 
   const context = await newContext(browser, VIEWPORTS[first.viewport], CAPTURE_PARAMS);
-  const page = await context.newPage();
+  const page = await capturePage(context);
   const errors = attachConsole(page);
   try {
     if (first.auth.kind === "user") {

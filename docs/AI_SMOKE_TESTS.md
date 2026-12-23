@@ -154,12 +154,12 @@ wrote, and asks whether `SUM(paid_share) == SUM(owed_share) == cost` still
 holds. The conversion and settle-all flows write pairs of payments, so this is
 the check that says those pairs balance.
 
-**Exchange rates are stubbed for every flow**, in `stubExchangeRates`
+**Exchange rates are stubbed for every flow and screenshot**, in `stubExchangeRates`
 (`scripts/smoke-lib.ts`): a fixed USD-per-unit table, USD/JPY pinned at 150. A
 conversion test against live rates could only assert "a number appeared", which
 is precisely the bug it exists to catch. A base the table does not carry is a
-404, not a fallthrough to the network. The captures still take the real rate
-for the ≈ estimate, which is why `normalise()` blanks it.
+404, not a fallthrough to the network. Screenshot captures also use a fixed
+browser date after the seeded recurring expenses are due.
 
 **The backup config is pinned in `smoke:server`, not read from your `.env`.**
 `BACKUP_*` is set on the command line (empty bucket and keys, a `smoke.invalid`

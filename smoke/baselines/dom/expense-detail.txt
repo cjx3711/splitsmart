@@ -75,9 +75,6 @@
     - /url: /app/friends
 - main:
   - navigation "Breadcrumb":
-    - link "Back to Apartment 4B":
-      - /url: /app/groups/<ULID>
-      - text: ←
     - list:
       - listitem:
         - link "Groups":
@@ -86,7 +83,6 @@
         - text: /
         - link "Apartment 4B":
           - /url: /app/groups/<ULID>
-      - listitem: /Trader Joe's run
   - heading "Trader Joe's run" [level=1]
   - paragraph: <DATE> · Groceries
   - button "Delete"

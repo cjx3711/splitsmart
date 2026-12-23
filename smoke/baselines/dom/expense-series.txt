@@ -75,9 +75,6 @@
     - /url: /app/friends
 - main:
   - navigation "Breadcrumb":
-    - link "Back to Rent":
-      - /url: /app/expenses/<ULID>
-      - text: ←
     - list:
       - listitem:
         - link "Groups":
@@ -88,9 +85,8 @@
           - /url: /app/groups/<ULID>
       - listitem:
         - text: /
-        - link "Rent":
+        - link "Original expense":
           - /url: /app/expenses/<ULID>
-      - listitem: /Series
   - heading "Rent" [level=1]
   - paragraph:
     - text: Monthly series

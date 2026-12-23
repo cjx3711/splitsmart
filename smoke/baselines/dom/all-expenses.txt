@@ -75,6 +75,7 @@
     - /url: /app/friends
 - main:
   - heading "All expenses" [level=1]
+  - button "Bulk add"
   - searchbox "Search descriptions"
   - button "Filters"
   - button "More actions"

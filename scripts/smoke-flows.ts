@@ -1149,10 +1149,12 @@ const FLOWS: Array<{ id: string; title: string; viewport?: "desktop" | "mobile";
       // agree with itself for the wrong reason.
       const ledger = card.locator(".ledger");
       await page.getByText("Between you").waitFor({ timeout: 15_000 });
-      const before = await usdIn(ledger);
 
       const row = page.locator(".breakdown-list .list-item").filter({ hasText: "Apartment 4B" });
       const rowBefore = (await row.innerText()).trim();
+      // The heading can render before the local ledger. Wait for a real
+      // breakdown row before reading the total from the same view.
+      const before = await usdIn(ledger);
       const bucket = await usdIn(row.locator(".list-item-figures"));
       if (bucket === 0) {
         throw new Error(`Apartment 4B held no USD balance with JJ: ${JSON.stringify(rowBefore)}`);
